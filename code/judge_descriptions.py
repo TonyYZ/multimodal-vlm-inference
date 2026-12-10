@@ -10,7 +10,7 @@ from statistics import mean
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_GOLD = PROJECT_ROOT / "processed" / "gold_descriptions.json"
+DEFAULT_GOLD = PROJECT_ROOT / "processed" / "animation_gold_descriptions.json"
 DEFAULT_DESCRIPTION_DIR = PROJECT_ROOT / "results" / "animation" / "perception" / "descriptions"
 DEFAULT_OUTPUT = PROJECT_ROOT / "results" / "animation" / "perception" / "judgments" / "description_judgments.jsonl"
 DEFAULT_SUMMARY = PROJECT_ROOT / "results" / "animation" / "perception" / "judgments" / "description_judgment_summary.csv"
@@ -25,6 +25,22 @@ Here is a model's description of the same slides:
 {model_response}
 
 How well does the model's description match the correct description?
+Answer with a single integer from 0 to 100.
+0 = does not match at all.
+100 = matches perfectly.
+Output only the number."""
+
+# Judge for the sentence-transcription check (describe_materials.py --task sentences).
+SENTENCE_JUDGE_PROMPT_VERSION = "sentences-1"
+SENTENCE_JUDGE_PROMPT = """Here is a story shown in a video as several slides, taken from the experiment materials. Text slides show the words on screen. Animation slides are drawings that complete the sentence before them:
+
+{gold}
+
+Here is a model's attempt to write out the story's sentences:
+
+{model_response}
+
+How well does the model's version match the story, including what the animations convey?
 Answer with a single integer from 0 to 100.
 0 = does not match at all.
 100 = matches perfectly.
@@ -85,13 +101,15 @@ def perceptual_gold(gold: dict) -> str:
     )
 
 
-def description_files(paths: list[Path] | None) -> list[Path]:
+def description_files(paths: list[Path] | None, task: str = "describe") -> list[Path]:
     if paths:
         return paths
+    if task == "sentences":
+        return sorted((DEFAULT_DESCRIPTION_DIR.parent / "sentences").glob("*_sentences.jsonl"))
     return sorted(DEFAULT_DESCRIPTION_DIR.glob("*_descriptions.jsonl"))
 
 
-def judge_with_openai(model: str, gold: str, model_response: str) -> str:
+def judge_with_openai(model: str, prompt: str) -> str:
     try:
         from openai import OpenAI
     except ImportError as exc:
@@ -101,7 +119,7 @@ def judge_with_openai(model: str, gold: str, model_response: str) -> str:
     response = client.responses.create(
         model=model,
         temperature=0,
-        input=[{"role": "user", "content": JUDGE_PROMPT.format(gold=gold, model_response=model_response)}],
+        input=[{"role": "user", "content": prompt}],
     )
     return response.output_text.strip()
 
@@ -137,10 +155,12 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Judge VLM descriptions against gold material descriptions."
     )
+    parser.add_argument("--task", choices=("describe", "sentences"), default="describe",
+                        help="sentences: judge the sentence transcriptions (sets the default files and prompt).")
     parser.add_argument("--descriptions", type=Path, nargs="+", default=None)
     parser.add_argument("--gold", type=Path, default=DEFAULT_GOLD)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--summary", type=Path, default=DEFAULT_SUMMARY)
+    parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--summary", type=Path, default=None)
     parser.add_argument(
         "--judge-model",
         default=os.environ.get("OPENAI_JUDGE_MODEL", "gpt-4.1-mini"),
@@ -157,8 +177,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--description-prompt-version",
-        default="5",
-        help="Only judge descriptions from this prompt version; use 'all' to disable.",
+        default=None,
+        help="Only judge descriptions from this prompt version (default 5, or sentences-1); 'all' disables.",
     )
     parser.add_argument(
         "--dry-run-prompts",
@@ -170,6 +190,13 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    sentences = args.task == "sentences"
+    name = "sentence" if sentences else "description"
+    args.output = args.output or DEFAULT_OUTPUT.with_name(f"{name}_judgments.jsonl")
+    args.summary = args.summary or DEFAULT_SUMMARY.with_name(f"{name}_judgment_summary.csv")
+    args.description_prompt_version = args.description_prompt_version or ("sentences-1" if sentences else "5")
+    prompt_template = SENTENCE_JUDGE_PROMPT if sentences else JUDGE_PROMPT
+    judge_prompt_version = SENTENCE_JUDGE_PROMPT_VERSION if sentences else JUDGE_PROMPT_VERSION
     if not args.dry_run_prompts and not (
         os.environ.get("OPENAI_API_KEY") or os.environ.get("OPENAI_ADMIN_KEY")
     ):
@@ -177,7 +204,7 @@ def main() -> None:
             "Set OPENAI_API_KEY in this terminal before running the judge."
         )
     gold_by_source = build_gold_lookup(args.gold)
-    files = description_files(args.descriptions)
+    files = description_files(args.descriptions, args.task)
     if not files:
         raise FileNotFoundError(f"No description files found in {DEFAULT_DESCRIPTION_DIR}")
 
@@ -214,22 +241,16 @@ def main() -> None:
             saved = previous.get((row["model"], row["input_mode"], source_key(row["source_video"])), {})
             if (saved.get("judgment_json") is not None and not saved.get("error")
                     and saved.get("judge_model") == args.judge_model
-                    and saved.get("judge_prompt_version") == JUDGE_PROMPT_VERSION
+                    and saved.get("judge_prompt_version") == judge_prompt_version
                     and str(saved.get("description_prompt_version")) == str(row.get("prompt_version"))
                     and saved.get("gold") == gold_evidence and saved.get("model_response") == row["response"]):
                 judged_rows.append(saved)
                 print("Reusing matching successful judgment.")
                 continue
             error = None
+            prompt = prompt_template.format(gold=gold_evidence, model_response=row["response"])
             try:
-                if args.dry_run_prompts:
-                    judgment_raw = JUDGE_PROMPT.format(gold=gold_evidence, model_response=row["response"])
-                else:
-                    judgment_raw = judge_with_openai(
-                        args.judge_model,
-                        gold=gold_evidence,
-                        model_response=row["response"],
-                    )
+                judgment_raw = prompt if args.dry_run_prompts else judge_with_openai(args.judge_model, prompt)
             except Exception as exc:
                 judgment_raw = ""
                 error = repr(exc)
@@ -242,7 +263,7 @@ def main() -> None:
             judged = {
                 "description_file": str(path),
                 "judge_model": args.judge_model,
-                "judge_prompt_version": JUDGE_PROMPT_VERSION,
+                "judge_prompt_version": judge_prompt_version,
                 "model": row["model"],
                 "input_mode": row["input_mode"],
                 "description_prompt_version": row.get("prompt_version"),

@@ -1,4 +1,4 @@
-"""Compare temperature-sampled model ratings with individual human ratings (animation).
+"""Compare temperature-sampled model ratings with individual human ratings (animation, or gesture with --study gesture).
 
 Each sample index is treated as one pseudo-participant. Three levels are tested:
   cells    - per-cell rating distributions (Mann-Whitney U and KS), BH-FDR across cells
@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HUMAN = ROOT / "materials" / "analyses"
 CELLS = ROOT / "results" / "animation" / "human_tests" / "llm_fixed_effect_cells.csv"
 OUT = ROOT / "results" / "animation" / "sampling_pilot"
+GESTURE_HUMAN = ROOT / "materials" / "gestures" / "human_data"
 KEY = ["condition", "environment", "Story", "GesturalPremise", "InferenceType"]
 TEST = ["condition", "environment"]
 
@@ -47,6 +48,33 @@ def human_ratings():
     return long.rename(columns={"ResponseId": "participant"})[["participant", *KEY, "value"]]
 
 
+def gesture_human_ratings():
+    """Gesture study (TSC_EXP_1), coded as in Lyn's script and vlm_fixed_effects.R."""
+    data = pd.read_csv(GESTURE_HUMAN / "TSC_EXP_1_Data.csv", dtype=str).iloc[2:]
+    cols = [c for c in data.columns if c.endswith("_Test_1")]
+    long = data.melt(id_vars=["ResponseId"], value_vars=cols, var_name="single_name", value_name="value")
+    long = long[long.value.notna() & long.value.str.strip().ne("")]
+    long["single_name"] = long.single_name.str.removesuffix("_Test_1")
+    design = pd.read_csv(GESTURE_HUMAN / "TSC_EXP_1_Design.csv", keep_default_na=False)
+    long = long.merge(design, on="single_name", validate="many_to_one")
+    long = long[long.Condition.isin(["Scalar Implicature", "Presupposition", "Supplement", "Homogeneity"])].copy()
+    gesture, condition = long["Gesture.Type"], long.Condition
+    long["condition"] = condition
+    long["Story"] = long.Group.str.extract(r"(\d+)")[0].astype(int)
+    long["environment"] = np.select(
+        [condition.eq("Scalar Implicature"), condition.eq("Presupposition"), condition.eq("Homogeneity")],
+        [np.where(long.Group.str.endswith("a"), "Positive", "Negative"),
+         np.where(gesture.eq("will-pq?"), "Question", "None"),
+         np.where(gesture.eq("the-Xs"), "Positive", "Negative")], "Unembedded")
+    si_target = (long.environment.eq("Positive") & gesture.eq("X")) | (long.environment.eq("Negative") & gesture.eq("not(X*)"))
+    control = (condition.eq("Scalar Implicature") & ~si_target) | (condition.eq("Supplement") & gesture.ne("if-A(supp)-then-C"))
+    long["GesturalPremise"] = np.where(control, "Control", "Target")
+    long["InferenceType"] = np.where(long["Inference.Type"].isin(
+        ["X-not-X*", "p", "everybody-p", "all-Xs", "no-Xs", "if-A-then-supp"]), "Target", "Baseline")
+    long["value"] = pd.to_numeric(long.value)
+    return long.rename(columns={"ResponseId": "participant"})[["participant", *KEY, "value"]]
+
+
 def model_ratings(path):
     cells = pd.read_csv(CELLS, keep_default_na=False).drop_duplicates(["source_video", "statement_type"])
     rows = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -55,6 +83,8 @@ def model_ratings(path):
     frame["value"] = frame.response.map(parse_score)
     frame = frame.merge(cells[["source_video", "statement_type", *KEY]], on=["source_video", "statement_type"],
                         validate="many_to_one")
+    if "sample" not in frame:  # gesture runs call it sample_index
+        frame["sample"] = frame.sample_index
     frame["participant"] = "sample_" + frame["sample"].astype(str)
     return frame
 
@@ -99,8 +129,13 @@ def main():
     parser.add_argument("--margin", type=float, default=20,
                         help="Equivalence margin for d_model - d_human, in rating points (default 20).")
     parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--study", choices=["animation", "gesture"], default="animation")
     args = parser.parse_args()
     out = args.out
+    if args.study == "gesture":
+        global CELLS, human_ratings
+        CELLS = ROOT / "results" / "gesture" / "human_tests" / "llm_fixed_effect_cells.csv"
+        human_ratings = gesture_human_ratings
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(0)
     human = human_ratings()
@@ -114,6 +149,8 @@ def main():
     human_dist = np.sqrt((((profile - (total - profile) / (n_h - 1)) ** 2).mean(axis=1)))
     for path in args.ratings:
         model = model_ratings(path)
+        # Only cells humans rated (the gesture human file lacks the Supplement 2 control-premise cells).
+        model = model.merge(human[KEY].drop_duplicates(), on=KEY)
         name = f"{model.model.iloc[0]} | {model.input_mode.iloc[0]} | T={model.temperature.iloc[0]}"
         valid_rows.append(dict(model=name, n_responses=len(model), parse_rate=model.value.notna().mean(),
                                n_samples=model["sample"].nunique()))

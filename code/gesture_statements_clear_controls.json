@@ -1,0 +1,146 @@
+{
+  "Homogeneity1_TargetPremise(Negative)": {
+    "clear_true": "Sam will not take the coins.",
+    "clear_false": "Sam will take the coins."
+  },
+  "Homogeneity1_TargetPremise(Positive)": {
+    "clear_true": "Sam will take the coins.",
+    "clear_false": "Sam will not take the coins."
+  },
+  "Homogeneity2_TargetPremise(Negative)": {
+    "clear_true": "Sam will not take the coins.",
+    "clear_false": "Sam will take the coins."
+  },
+  "Homogeneity2_TargetPremise(Positive)": {
+    "clear_true": "Sam will take the coins.",
+    "clear_false": "Sam will not take the coins."
+  },
+  "Homogeneity3_TargetPremise(Negative)": {
+    "clear_true": "Sam will not take the coins.",
+    "clear_false": "Sam will take the coins."
+  },
+  "Homogeneity3_TargetPremise(Positive)": {
+    "clear_true": "Sam will take the coins.",
+    "clear_false": "Sam will not take the coins."
+  },
+  "Presupposition1_TargetPremise(None)": {
+    "clear_true": "Blake and Diane worry that none of their friends will turn the wheel.",
+    "clear_false": "Blake and Diane worry that none of their friends will turn their heads."
+  },
+  "Presupposition1_TargetPremise(Question)": {
+    "clear_true": "The parents wonder whether Sally will turn the wheel.",
+    "clear_false": "The parents wonder whether Sally will turn her head."
+  },
+  "Presupposition2_TargetPremise(None)": {
+    "clear_true": "Sal whispers that in the second half of the presentation, none of the Syldavian representatives will wake up.",
+    "clear_false": "Sal whispers that in the second half of the presentation, none of the Syldavian representatives will fall asleep."
+  },
+  "Presupposition2_TargetPremise(Question)": {
+    "clear_true": "Sal asks whether in the second half of the presentation the Syldavian minister will wake up.",
+    "clear_false": "Sal asks whether in the second half of the presentation the Syldavian minister will fall asleep."
+  },
+  "Presupposition3_TargetPremise(None)": {
+    "clear_true": "Valerie says that for the next phase of the experiment, none of her students will remove their glasses.",
+    "clear_false": "Valerie says that for the next phase of the experiment, none of her students will remove their hats."
+  },
+  "Presupposition3_TargetPremise(Question)": {
+    "clear_true": "Valerie asks whether for the next phase of the experiment, their visiting student will remove their glasses.",
+    "clear_false": "Valerie asks whether for the next phase of the experiment, their visiting student will remove their hat."
+  },
+  "ScalarImplicature1_ControlPremise(Negative)": {
+    "clear_true": "At the next buoy, Bill will not turn the wheel at all.",
+    "clear_false": "At the next buoy, Bill will turn the wheel completely."
+  },
+  "ScalarImplicature1_ControlPremise(Positive)": {
+    "clear_true": "At the next mile marker, John will turn the wheel completely.",
+    "clear_false": "At the next mile marker, John will not turn the wheel at all."
+  },
+  "ScalarImplicature1_TargetPremise(Negative)": {
+    "clear_true": "At the next buoy, Bill will not turn the wheel completely.",
+    "clear_false": "At the next buoy, Bill will turn the wheel completely."
+  },
+  "ScalarImplicature1_TargetPremise(Positive)": {
+    "clear_true": "At the next mile marker, John will turn the wheel.",
+    "clear_false": "At the next mile marker, John will not turn the wheel at all."
+  },
+  "ScalarImplicature2_ControlPremise(Negative)": {
+    "clear_true": "During this week's session, Jones will not lift the bar at all.",
+    "clear_false": "During this week's session, Jones will lift the bar completely."
+  },
+  "ScalarImplicature2_ControlPremise(Positive)": {
+    "clear_true": "During this week's session, Jane will lift the bar completely.",
+    "clear_false": "During this week's session, Jane will not lift the bar at all."
+  },
+  "ScalarImplicature2_TargetPremise(Negative)": {
+    "clear_true": "During this week's session, Jones will not lift the bar completely.",
+    "clear_false": "During this week's session, Jones will lift the bar completely."
+  },
+  "ScalarImplicature2_TargetPremise(Positive)": {
+    "clear_true": "During this week's session, Jane will lift the bar.",
+    "clear_false": "During this week's session, Jane will not lift the bar at all."
+  },
+  "ScalarImplicature3_ControlPremise(Negative)": {
+    "clear_true": "During this week's session, Mabel will not pull the bar at all.",
+    "clear_false": "During this week's session, Mabel will pull the bar completely."
+  },
+  "ScalarImplicature3_ControlPremise(Positive)": {
+    "clear_true": "During this week's session, Mikey will pull the bar completely.",
+    "clear_false": "During this week's session, Mikey will not pull the bar at all."
+  },
+  "ScalarImplicature3_TargetPremise(Negative)": {
+    "clear_true": "During this week's session, Mabel will not pull the bar completely.",
+    "clear_false": "During this week's session, Mabel will pull the bar completely."
+  },
+  "ScalarImplicature3_TargetPremise(Positive)": {
+    "clear_true": "During this week's session, Mikey will pull the bar.",
+    "clear_false": "During this week's session, Mikey will not pull the bar at all."
+  },
+  "ScalarImplicature4_ControlPremise(Negative)": {
+    "clear_true": "During this week's session, Michelle will not pull the bar at all.",
+    "clear_false": "During this week's session, Michelle will pull the bar completely."
+  },
+  "ScalarImplicature4_ControlPremise(Positive)": {
+    "clear_true": "During this week's session, Michael will pull the bar completely.",
+    "clear_false": "During this week's session, Michael will not pull the bar at all."
+  },
+  "ScalarImplicature4_TargetPremise(Negative)": {
+    "clear_true": "During this week's session, Michelle will not pull the bar completely.",
+    "clear_false": "During this week's session, Michelle will pull the bar completely."
+  },
+  "ScalarImplicature4_TargetPremise(Positive)": {
+    "clear_true": "During this week's session, Michael will pull the bar.",
+    "clear_false": "During this week's session, Michael will not pull the bar at all."
+  },
+  "Supplement1_ControlPremise": {
+    "clear_true": "If June bugs a classmate today by hitting her, she will get a detention.",
+    "clear_false": "If June bugs a classmate today by hitting her, she won't get a detention."
+  },
+  "Supplement1_TargetPremise": {
+    "clear_true": "If June bugs a classmate today, which will involve hitting, she will get a detention.",
+    "clear_false": "If June bugs a classmate today, which will involve hitting, she won't get a detention."
+  },
+  "Supplement2_ControlPremise": {
+    "clear_true": "If Terry scores a point today by shooting a basketball, I'll take a picture.",
+    "clear_false": "If Terry scores a point today by shooting a basketball, I won't take a picture."
+  },
+  "Supplement2_TargetPremise": {
+    "clear_true": "If Terry scores a point today, which will involve shooting a basketball, I'll take a picture.",
+    "clear_false": "If Terry scores a point today, which will involve shooting a basketball, I won't take a picture."
+  },
+  "Iconicity1_SmallWheel": {
+    "clear_true": "The wheel is small.",
+    "clear_false": "The wheel is large."
+  },
+  "Iconicity2_LargeWheel": {
+    "clear_true": "The wheel is large.",
+    "clear_false": "The wheel is small."
+  },
+  "Iconicity3_HighCrosses": {
+    "clear_true": "The crosses were high up.",
+    "clear_false": "The crosses were not very high up."
+  },
+  "Iconicity4_DefaultHeightCrosses": {
+    "clear_true": "The crosses were not very high up.",
+    "clear_false": "The crosses were high up."
+  }
+}

@@ -5,19 +5,67 @@ import torch
 MINICPMO_REVISION = "eb4141de24550a3a1a4082f718be58f46b761728"
 
 
+def fp8_kwargs():
+    """OMNI_FP8=1 loads the model in 8-bit (FP8) so Qwen3-Omni-30B fits on one 48 GB GPU (L40S, needs the `kernels`
+    package). Split over two GPUs in bf16 it fails with a cross-device error in the expert layers."""
+    import os
+
+    if os.environ.get("OMNI_FP8") != "1":
+        return {}
+    from transformers import FineGrainedFP8Config
+
+    # Only the language model in FP8; the small audio / vision encoders and the output head stay bf16.
+    return {"quantization_config": FineGrainedFP8Config(modules_to_not_convert=["thinker.audio_tower", "thinker.visual", "thinker.lm_head"])}
+
+
+def input_dtype(model):
+    """dtype for the processor's float inputs: model.dtype, but bf16 when the model holds FP8 weights."""
+    return torch.bfloat16 if model.dtype.itemsize == 1 else model.dtype
+
+
 def load_qwen_omni(model_id: str):
     import transformers
 
     prefix = "Qwen3OmniMoe" if "qwen3-omni" in model_id.lower() else "Qwen2_5Omni"
     model = getattr(transformers, prefix + "ForConditionalGeneration").from_pretrained(
-        model_id, dtype="auto", device_map="auto", attn_implementation="sdpa",
+        model_id, dtype="auto", device_map="auto", attn_implementation="sdpa", **fp8_kwargs(),
     )
     model.disable_talker()
     processor = getattr(transformers, prefix + "Processor").from_pretrained(model_id)
     return model, processor
 
 
-def run_qwen_omni_animation(model, processor, content, max_new_tokens, print_video_shapes=False):
+class LastTokenHead(torch.nn.Module):
+    """lm_head on the last position only. The Qwen3-Omni thinker has no logits_to_keep, so prefill projects every
+    prompt token onto the 152k vocabulary (19 GiB for a 68k-token native-fps video); generation only reads the last."""
+
+    def __init__(self, head):
+        super().__init__()
+        self.head = head
+
+    def forward(self, hidden_states):
+        return self.head(hidden_states[:, -1:, :])
+
+
+def check_on_gpu(model):
+    """Stop if device_map="auto" put part of the model on the CPU or disk (GPU too small or shared): offloaded
+    Qwen3.8-27B answers garbage such as "15005/28" without raising an error."""
+    offloaded = sorted({str(device) for device in getattr(model, "hf_device_map", {}).values()} & {"cpu", "disk"})
+    if offloaded:
+        raise RuntimeError(f"Part of the model was offloaded to {', '.join(offloaded)}; rerun on a GPU with more free memory.")
+    print("Model device:", next(model.parameters()).device)
+
+
+def sampling_kwargs(temperature, prefix=""):
+    """Pure temperature sampling, overriding the checkpoint's top-k/top-p/repetition defaults.
+    num_beams=1 matters for MiniCPM-o, whose chat() otherwise keeps 3-beam search."""
+    if temperature is None:
+        return {f"{prefix}do_sample": False}
+    return {f"{prefix}{key}": value for key, value in dict(
+        do_sample=True, temperature=temperature, top_p=1.0, top_k=0, repetition_penalty=1.0, num_beams=1).items()}
+
+
+def run_qwen_omni_animation(model, processor, content, max_new_tokens, print_video_shapes=False, temperature=None):
     from qwen_omni_utils import process_mm_info
 
     messages = [{"role": "user", "content": content}]
@@ -43,11 +91,11 @@ def run_qwen_omni_animation(model, processor, content, max_new_tokens, print_vid
     if print_video_shapes:
         print("video input shapes:", [tuple(video.shape) for video in videos or []])
         print("video sampled fps:", sampled_fps)
-    inputs = inputs.to(model.device).to(model.dtype)
+    inputs = inputs.to(model.device).to(input_dtype(model))
     with torch.inference_mode():
         output = model.generate(
-            **inputs, thinker_max_new_tokens=max_new_tokens,
-            thinker_do_sample=False, return_audio=False, use_audio_in_video=False,
+            **inputs, thinker_max_new_tokens=max_new_tokens, **sampling_kwargs(temperature, "thinker_"),
+            return_audio=False, use_audio_in_video=False,
         )
     if isinstance(output, tuple):
         output = output[0]
@@ -73,7 +121,7 @@ def load_minicpmo(model_id: str):
     return model, model.processor
 
 
-def run_minicpmo(model, content, max_new_tokens, *, system_message=None, use_audio=False, audit=None):
+def run_minicpmo(model, content, max_new_tokens, *, system_message=None, use_audio=False, audit=None, temperature=None):
     import numpy as np
     from PIL import Image
 
@@ -125,7 +173,7 @@ def run_minicpmo(model, content, max_new_tokens, *, system_message=None, use_aud
     with torch.inference_mode():
         response = model.chat(
             msgs=messages, max_new_tokens=max_new_tokens, max_inp_length=32768,
-            do_sample=False, enable_thinking=False, generate_audio=False,
+            **sampling_kwargs(temperature), enable_thinking=False, generate_audio=False,
             omni_mode=use_audio, use_tts_template=use_audio,
             max_slice_nums=1, use_image_id=False,
         )

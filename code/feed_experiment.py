@@ -19,7 +19,7 @@ SEQUENCE_INDEX = PROJECT_ROOT / "processed" / "vlm_sequences" / "index.jsonl"
 STATEMENT_FILE = PROJECT_ROOT / "code" / "task_statements.json"
 RESULTS_DIR = PROJECT_ROOT / "results" / "animation" / "inference" / "ratings"
 
-STATEMENT_TYPES = ("target", "baseline")
+STATEMENT_TYPES = ("target", "baseline", "clear_true", "clear_false")  # clear_*: code/task_statements_clear_controls.json (code/extract_clear_controls.py)
 # Greedy by default; --samples switches to pure temperature sampling (no top-k/top-p truncation).
 GENERATION = {"do_sample": False}
 INPUT_MODES = ("split", "pure-video", "pure-text")
@@ -307,19 +307,38 @@ CONTENT_FIELD = {
 }
 
 
+# --old-prompt: the wording used before 2026-11-13 (no lead-in), to extend old-prompt runs to more models.
+OLD_PROMPT_INTRO = ("Based on the full sequence above, including the written text and the visual events, "
+                    "to what degree does the video suggest the following statement?")
+USE_OLD_PROMPT = False
+# --prompt-variant: question line and scale labels (2026-11-20 robustness check; v2 is the default wording).
+# Humans saw "To what degree do you infer the following?" and an unlabeled slider.
+RATING_PROMPTS = {
+    "v2": ("To what degree do you infer the following?", "0 = not suggested at all.\n100 = very strongly suggested.\n"),
+    "nolabels": ("To what degree do you infer the following?", ""),
+    "likely": ("How likely is it that the following is true?", "0 = certainly false.\n100 = certainly true.\n"),
+    # Ceiling / floor search on the clear controls (2026-12-08).
+    "truefalse": ("Based on the video, is the following statement true or false?",
+                  "0 = definitely false.\n100 = definitely true.\n"),
+    "anchored": ("To what degree do you infer the following?",
+                 "0 = the video shows that it is false.\n50 = the video does not say.\n100 = the video shows that it is true.\n"),
+}
+PROMPT_VARIANT = "v2"
+
+
 def sequence_content(sequence: dict, statement: str, input_mode: str) -> list[dict]:
     """Rating prompt: "Watch the following video." + material + question.
     The emoji pilot sets its own question (rating_prompt_intro) and gets no lead-in."""
     material = sequence[CONTENT_FIELD[input_mode]]
-    intro = sequence.get("rating_prompt_intro")
+    intro = sequence.get("rating_prompt_intro") or (OLD_PROMPT_INTRO if USE_OLD_PROMPT else None)
     has_video = any(item["type"] == "video" for item in material)
     lead = [{"type": "text", "text": "Watch the following video."}] if has_video and not intro else []
+    default_question, labels = RATING_PROMPTS[PROMPT_VARIANT]
     question = (
-        f"{intro or 'To what degree do you infer the following?'}\n\n"
+        f"{intro or default_question}\n\n"
         f"\"{statement}\"\n\n"
         "Answer with a single integer from 0 to 100.\n"
-        "0 = not suggested at all.\n"
-        "100 = very strongly suggested.\n"
+        f"{labels}"
         "Output only the number."
     )
     return [*lead, *material, {"type": "text", "text": question}]
@@ -783,18 +802,21 @@ def run_one_sequence(
     max_new_tokens: int,
     print_video_shapes: bool,
 ) -> str:
-    if (GENERATION["do_sample"] or GENERATION.get("score_distribution")) and runner in {"qwen_omni", "minicpmo"}:
-        raise NotImplementedError("--samples/--score-distribution are only implemented for Qwen-VL and Gemma 4.")
+    if GENERATION.get("score_distribution") and runner in {"qwen_omni", "minicpmo"}:
+        raise NotImplementedError("--score-distribution is only implemented for Qwen-VL and Gemma 4.")
+    # Omni models return one sample per call (num_return_sequences is ignored); the caller loops.
+    temperature = GENERATION["temperature"] if GENERATION["do_sample"] else None
     if runner == "qwen_omni":
         from omni_runners import run_qwen_omni_animation
 
         return run_qwen_omni_animation(
             model, processor, content_for_runner(content, runner), max_new_tokens, print_video_shapes,
+            temperature=temperature,
         )
     if runner == "minicpmo":
         from omni_runners import run_minicpmo
 
-        return run_minicpmo(model, content_for_runner(content, runner), max_new_tokens)
+        return run_minicpmo(model, content_for_runner(content, runner), max_new_tokens, temperature=temperature)
     if runner in {"qwen25", "qwen2", "qwen3"}:
         return run_one_qwen_sequence(
             model=model,
@@ -856,6 +878,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--samples", type=int, default=0,
                         help="Sampled ratings per statement (0 = one greedy rating).")
     parser.add_argument("--temperature", type=float, default=1.0)
+    parser.add_argument("--prompt-variant", choices=tuple(RATING_PROMPTS), default="v2",
+                        help="Rating question and scale labels (see RATING_PROMPTS).")
+    parser.add_argument("--old-prompt", action="store_true",
+                        help="Use the pre-2026-11-13 rating wording (see OLD_PROMPT_INTRO).")
     parser.add_argument("--sample-batch", type=int, default=10,
                         help="Samples generated per forward pass.")
     parser.add_argument("--seed", type=int, default=0)
@@ -868,7 +894,7 @@ def parse_args() -> argparse.Namespace:
         "--statement-types",
         nargs="+",
         choices=STATEMENT_TYPES,
-        default=list(STATEMENT_TYPES),
+        default=["target", "baseline"],
         help="Which statement slots to run.",
     )
     parser.add_argument("--allow-missing-statements", action="store_true")
@@ -892,7 +918,10 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    global USE_OLD_PROMPT, PROMPT_VARIANT
     args = parse_args()
+    USE_OLD_PROMPT = args.old_prompt
+    PROMPT_VARIANT = args.prompt_variant
     runner = resolve_runner(args.model_id, args.runner)
     validate_supported_model(args.model_id, runner)
 
@@ -962,7 +991,9 @@ def main() -> None:
     print(f"Loading model: {args.model_id} [{runner}]")
     model, processor = load_model(args.model_id, runner)
     print("CUDA available:", torch.cuda.is_available())
-    print("Model device:", next(model.parameters()).device)
+    from omni_runners import check_on_gpu
+
+    check_on_gpu(model)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     done = set()
@@ -1007,6 +1038,8 @@ def main() -> None:
             }
             if args.samples:
                 base.update(temperature=args.temperature, seed=args.seed)
+            if args.prompt_variant != "v2":
+                base["prompt_variant"] = args.prompt_variant
             records = []
             try:
                 content = sequence_content(sequence, statement, args.input_mode)

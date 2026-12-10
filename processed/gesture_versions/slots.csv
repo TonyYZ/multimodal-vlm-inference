@@ -1,0 +1,77 @@
+video,slot,gesture,words,start,end
+Homogeneity1_TargetPremise(Negative).mp4,1,[CROSS-rep3]_left,crosses,7.6,9.32
+Homogeneity1_TargetPremise(Negative).mp4,2,[COIN-rep3]_right,coins,9.32,11.36
+Homogeneity1_TargetPremise(Negative).mp4,3,TAKE-2-handed-right,take the coins,12.36,14.08
+Homogeneity1_TargetPremise(Positive).mp4,1,[CROSS-rep3]_left,crosses,7.6,9.32
+Homogeneity1_TargetPremise(Positive).mp4,2,[COIN-rep3]_right,coins,9.32,11.28
+Homogeneity1_TargetPremise(Positive).mp4,3,TAKE-2-handed-right,take the coins,11.84,13.56
+Homogeneity2_TargetPremise(Negative).mp4,1,[CROSS-rep3]_left,crosses,7.6,9.32
+Homogeneity2_TargetPremise(Negative).mp4,2,[COIN-rep3]_right,coins,9.32,11.36
+Homogeneity2_TargetPremise(Negative).mp4,3,IX-left,the coins,12.44,13.76
+Homogeneity2_TargetPremise(Positive).mp4,1,[CROSS-rep3]_left,crosses,7.44,9.32
+Homogeneity2_TargetPremise(Positive).mp4,2,[COIN-rep3]_right,coins,9.32,11.36
+Homogeneity2_TargetPremise(Positive).mp4,3,IX-left,the coins,12.32,13.56
+Homogeneity3_TargetPremise(Negative).mp4,1,[COIN-rep3]_center-right,coins,5.08,7.28
+Homogeneity3_TargetPremise(Negative).mp4,2,TAKE-1-handed-neutral_locus,take the coins,8.12,9.48
+Homogeneity3_TargetPremise(Positive).mp4,1,[COIN-rep3]_center-right,coins,5.08,7.28
+Homogeneity3_TargetPremise(Positive).mp4,2,TAKE-1-handed-neutral_locus,take the coins,7.96,9.28
+Iconicity1_SmallWheel.mp4,1,TURN-SMALL-WHEEL-COMPLETELY,turn the small wheel completely,5.44,7.76
+Iconicity1_SmallWheel.mp4,2,TURN-SMALL-WHEEL,turn the small wheel,10.28,12.48
+Iconicity2_LargeWheel.mp4,1,TURN-SMALL-WHEEL-COMPLETELY,turn the small wheel completely,5.44,7.76
+Iconicity2_LargeWheel.mp4,2,TURN-LARGE-WHEEL,turn the large wheel,9.76,12.12
+Iconicity3_HighCrosses.mp4,1,[CROSS-rep3]_left_HIGH,crosses high up,7.04,9.12
+Iconicity3_HighCrosses.mp4,2,[COIN-rep3]_right_LOW,coins low down,9.12,10.56
+Iconicity3_HighCrosses.mp4,3,IX-left-HIGH,the crosses,11.52,13.0
+Iconicity4_DefaultHeightCrosses.mp4,1,[CROSS-rep3]_left_defaultheight,crosses,7.44,9.32
+Iconicity4_DefaultHeightCrosses.mp4,2,[COIN-rep3]_right_defaultheight,coins,9.32,11.36
+Iconicity4_DefaultHeightCrosses.mp4,3,IX-left_defaultheight,the crosses,12.32,13.56
+Presupposition1_TargetPremise(None).mp4,1,TURN-WHEEL,turn the wheel,13.36,15.24
+Presupposition1_TargetPremise(Question).mp4,1,TURN-WHEEL,turn the wheel,12.44,14.32
+Presupposition2_TargetPremise(None).mp4,1,WAKE-UP,wake up,10.92,13.2
+Presupposition2_TargetPremise(Question).mp4,1,WAKE-UP,wake up,10.0,12.64
+Presupposition3_TargetPremise(None).mp4,1,REMOVE-GLASSES,remove their glasses,11.56,13.64
+Presupposition3_TargetPremise(Question).mp4,1,REMOVE-GLASSES,remove their glasses,11.28,13.48
+ScalarImplicature1_ControlPremise(Negative).mp4,1,TURN-WHEEL-COMPLETELY,turn the wheel completely,5.44,7.92
+ScalarImplicature1_ControlPremise(Negative).mp4,2,TURN-WHEEL,turn the wheel,8.52,10.8
+ScalarImplicature1_ControlPremise(Negative).mp4,3,TURN-WHEEL,turn the wheel,12.64,14.68
+ScalarImplicature1_ControlPremise(Positive).mp4,1,TURN-WHEEL-COMPLETELY,turn the wheel completely,6.36,9.36
+ScalarImplicature1_ControlPremise(Positive).mp4,2,TURN-WHEEL-COMPLETELY,turn the wheel completely,12.08,14.76
+ScalarImplicature1_TargetPremise(Negative).mp4,1,TURN-WHEEL-COMPLETELY,turn the wheel completely,5.44,7.92
+ScalarImplicature1_TargetPremise(Negative).mp4,2,TURN-WHEEL,turn the wheel,8.6,10.76
+ScalarImplicature1_TargetPremise(Negative).mp4,3,TURN-WHEEL-COMPLETELY,turn the wheel completely,12.68,15.24
+ScalarImplicature1_TargetPremise(Positive).mp4,1,TURN-WHEEL-COMPLETELY,turn the wheel completely,6.36,9.2
+ScalarImplicature1_TargetPremise(Positive).mp4,2,TURN-WHEEL,turn the wheel,11.96,14.12
+ScalarImplicature2_ControlPremise(Negative).mp4,1,LIFT-COMPLETELY,lift the bar completely,10.6,12.8
+ScalarImplicature2_ControlPremise(Negative).mp4,2,LIFT,lift the bar,14.56,16.2
+ScalarImplicature2_ControlPremise(Negative).mp4,3,LIFT,lift the bar,18.68,20.2
+ScalarImplicature2_ControlPremise(Positive).mp4,1,LIFT-COMPLETELY,lift the bar completely,11.48,14.24
+ScalarImplicature2_ControlPremise(Positive).mp4,2,LIFT-COMPLETELY,lift the bar completely,16.44,18.72
+ScalarImplicature2_TargetPremise(Negative).mp4,1,LIFT-COMPLETELY,lift the bar completely,10.6,12.8
+ScalarImplicature2_TargetPremise(Negative).mp4,2,LIFT,lift the bar,14.56,15.96
+ScalarImplicature2_TargetPremise(Negative).mp4,3,LIFT-COMPLETELY,lift the bar completely,18.52,20.68
+ScalarImplicature2_TargetPremise(Positive).mp4,1,LIFT-COMPLETELY,lift the bar completely,11.48,14.24
+ScalarImplicature2_TargetPremise(Positive).mp4,2,LIFT,lift the bar,16.76,18.36
+ScalarImplicature3_ControlPremise(Negative).mp4,1,PULL-COMPLETELY,pull the bar completely,12.28,14.84
+ScalarImplicature3_ControlPremise(Negative).mp4,2,PULL,pull the bar,16.2,18.36
+ScalarImplicature3_ControlPremise(Negative).mp4,3,PULL,pull the bar,20.2,22.4
+ScalarImplicature3_ControlPremise(Positive).mp4,1,PULL-COMPLETELY,pull the bar completely,12.52,16.08
+ScalarImplicature3_ControlPremise(Positive).mp4,2,PULL-COMPLETELY,pull the bar completely,18.24,20.96
+ScalarImplicature3_TargetPremise(Negative).mp4,1,PULL-COMPLETELY,pull the bar completely,12.28,14.84
+ScalarImplicature3_TargetPremise(Negative).mp4,2,PULL,pull the bar,16.2,18.36
+ScalarImplicature3_TargetPremise(Negative).mp4,3,PULL-COMPLETELY,pull the bar completely,20.56,23.28
+ScalarImplicature3_TargetPremise(Positive).mp4,1,PULL-COMPLETELY,pull the bar completely,12.52,16.08
+ScalarImplicature3_TargetPremise(Positive).mp4,2,PULL,pull the bar,17.92,20.08
+ScalarImplicature4_ControlPremise(Negative).mp4,1,PULL-COMPLETELY,pull the bar completely,10.68,13.68
+ScalarImplicature4_ControlPremise(Negative).mp4,2,PULL,pull the bar,15.04,17.56
+ScalarImplicature4_ControlPremise(Negative).mp4,3,PULL,pull the bar,19.72,21.92
+ScalarImplicature4_ControlPremise(Positive).mp4,1,PULL-COMPLETELY,pull the bar completely,10.76,14.0
+ScalarImplicature4_ControlPremise(Positive).mp4,2,PULL-COMPLETELY,pull the bar completely,15.96,18.64
+ScalarImplicature4_TargetPremise(Negative).mp4,1,PULL-COMPLETELY,pull the bar completely,10.68,13.68
+ScalarImplicature4_TargetPremise(Negative).mp4,2,PULL,pull the bar,15.04,17.56
+ScalarImplicature4_TargetPremise(Negative).mp4,3,PULL-COMPLETELY,pull the bar completely,20.04,22.52
+ScalarImplicature4_TargetPremise(Positive).mp4,1,PULL-COMPLETELY,pull the bar completely,10.76,14.0
+ScalarImplicature4_TargetPremise(Positive).mp4,2,PULL,pull the bar,15.64,18.04
+Supplement1_ControlPremise.mp4,1,this_HIT,by hitting her,8.04,9.56
+Supplement1_TargetPremise.mp4,1,HIT,which will involve hitting her,7.84,9.76
+Supplement2_ControlPremise.mp4,1,this_SHOOT-BASKETBALL,by shooting a basketball,14.92,16.44
+Supplement2_TargetPremise.mp4,1,SHOOT-BASKETBALL,which will involve shooting a basketball,14.44,16.2

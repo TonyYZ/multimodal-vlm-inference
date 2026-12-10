@@ -8,7 +8,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STORY_FILE = PROJECT_ROOT / "materials" / "stories" / "TSC_EXP_2_Stories.rtf"
-DEFAULT_OUTPUT = PROJECT_ROOT / "processed" / "gold_descriptions.json"
+DEFAULT_OUTPUT = PROJECT_ROOT / "processed" / "animation_gold_descriptions.json"
 
 TEXT_REPLACEMENTS = {
     "\u2018": "'",
@@ -20,10 +20,15 @@ TEXT_REPLACEMENTS = {
 }
 
 TASK_HEADING = re.compile(
-    r"^(?:Homogeneity|Presupposition|ScalarImplicature|Supplement)\d+_"
-    r"(?:TargetPremise|ControlPremise)(?:\([^)]+\))?$"
+    r"^(?:(?:Homogeneity|Presupposition|ScalarImplicature|Supplement)\d+_"
+    r"(?:TargetPremise|ControlPremise)(?:\([^)]+\))?|Iconicity\d+_\w+)$"
 )
-INFERENCE_HEADING = re.compile(r"^(Target|Control) inference\s*:\s*(.*)$")
+# Gesture stories (TSC_EXP_1_Stories - New controls.rtf) add clear true/false controls; the iconicity
+# items' matching/mismatching inferences serve the same purpose.
+INFERENCE_HEADING = re.compile(r"^(Target|Control|Matching|Mismatching) inference\s*:\s*(.*)$")
+CLEAR_CONTROL = re.compile(r"^Clear (true|false) control\s*:\s*(.*?)\s*(?:\[[^\]]*\])?$")
+INFERENCE_KEY = {"target": "target_inference", "control": "control_inference",
+                 "matching": "clear_true", "mismatching": "clear_false"}
 ANIMATION_MARKER = re.compile(r"\[(?:[^\]]*animation[^\]]*)\]\s*", re.IGNORECASE)
 ITALIC_LINE = re.compile(r"^\s*\*(.+)\*\s*$")
 
@@ -72,6 +77,8 @@ def empty_entry(task_name: str) -> dict:
         "timeline": [],
         "target_inference": "",
         "control_inference": "",
+        "clear_true": "",
+        "clear_false": "",
     }
 
 
@@ -94,16 +101,24 @@ def extract_gold(path: Path) -> list[dict]:
         if current is None:
             continue
 
+        clear_match = CLEAR_CONTROL.match(line)
+        if clear_match:
+            current[f"clear_{clear_match.group(1)}"] = clear_match.group(2)
+            continue
+        if re.fullmatch(r"\[[^\]]*\]", line):  # editor's note, e.g. "[These are already sanity controls ...]"
+            continue
+
         inference_match = INFERENCE_HEADING.match(line)
         if inference_match:
-            inference_type = inference_match.group(1).lower()
+            inference_type = INFERENCE_KEY[inference_match.group(1).lower()]
             inline_text = clean_line(inference_match.group(2))
             if inline_text:
-                current[f"{inference_type}_inference"] = inline_text
+                current[inference_type] = inline_text
+                inference_type = None
             continue
 
         if inference_type:
-            current[f"{inference_type}_inference"] = line
+            current[inference_type] = line
             inference_type = None
             continue
 

@@ -1,0 +1,12 @@
+model,input_mode,n,mean_overall_score
+Qwen/Qwen2.5-Omni-3B,pure-video,24,69.16666666666667
+Qwen/Qwen2.5-Omni-7B,pure-video,24,69.16666666666667
+Qwen/Qwen2.5-VL-32B-Instruct,pure-video,24,72.29166666666667
+Qwen/Qwen2.5-VL-3B-Instruct,pure-video,24,71.04166666666667
+Qwen/Qwen2.5-VL-7B-Instruct,pure-video,24,69.16666666666667
+Qwen/Qwen3-Omni-30B-A3B-Instruct,pure-video,24,68.95833333333333
+Qwen/Qwen3-VL-2B-Instruct,pure-video,24,70.83333333333333
+Qwen/Qwen3-VL-8B-Instruct,pure-video,24,68.95833333333333
+Qwen/Qwen3.8-27B,pure-video,24,70.83333333333333
+google/gemma-4-12B-it,pure-video,24,76.04166666666667
+openbmb/MiniCPM-o-4_5,pure-video,24,72.91666666666667

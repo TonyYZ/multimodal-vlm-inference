@@ -1,0 +1,47 @@
+video,slot,description,start,end,overlay
+Homogeneity1_TargetPremise(Negative),0,"3 rows of 3 grey stars each appear on left & disappear, 3 rows of 3 grey triangles each appear on right & disappear",9.433,15.467,False
+Homogeneity1_TargetPremise(Negative),1,blue spot appears on left (centered on where the group of stars was) & disappears,17.8,22.267,False
+Homogeneity1_TargetPremise(Positive),0,"3 rows of 3 grey stars each appear on left & disappear, 3 rows of 3 grey triangles each appear on right & disappear",10.1,16.1,False
+Homogeneity1_TargetPremise(Positive),1,blue spot appears on left (centered on where the group of stars was) & disappears,18.433,23.033,False
+Homogeneity2_TargetPremise(Negative),0,"3 columns of 3 colorless diamonds each appear on top & disappear, 3 columns of 3 colorless squares appear on bottom & disappear",11.467,17.2,False
+Homogeneity2_TargetPremise(Negative),1,blue spot appears on top (centered on where the group of diamonds was) & disappears,19.767,24.2,False
+Homogeneity2_TargetPremise(Positive),0,"3 columns of 3 colorless diamonds each appear on top & disappear, 3 columns of 3 colorless squares appear on bottom & disappear",12.067,17.833,False
+Homogeneity2_TargetPremise(Positive),1,blue spot appears on top (centered on where the group of diamonds was) & disappears,20.0,24.7,False
+Presupposition1_TargetPremise(None),0,"bar is green at first, then slowly whole bar is blue",22.433,29.167,False
+Presupposition1_TargetPremise(Question),0,"bar is green at first, then slowly whole bar is blue",22.1,28.3,False
+Presupposition2_TargetPremise(None),0,"green bar is unspotted at first, then slowly whole bar is spotted",23.367,30.0,False
+Presupposition2_TargetPremise(Question),0,"green bar is unspotted at first, then slowly whole bar is spotted",23.1,29.433,False
+ScalarImplicature1_ControlPremise(Negative),0,"multiple flashes roughly in the center of the screen, framed",9.167,11.033,False
+ScalarImplicature1_ControlPremise(Negative),1,"1 flash in the center of the screen, framed",14.633,16.467,False
+ScalarImplicature1_ControlPremise(Negative),2,"1 flash in the center of the screen, framed",19.733,23.1,False
+ScalarImplicature1_ControlPremise(Positive),0,"multiple flashes roughly in the center of the screen, framed",8.9,10.933,False
+ScalarImplicature1_ControlPremise(Positive),1,"multiple flashes roughly in the center of the screen, framed",13.833,17.2,False
+ScalarImplicature1_TargetPremise(Negative),0,"multiple flashes roughly in the center of the screen, framed",9.3,11.233,False
+ScalarImplicature1_TargetPremise(Negative),1,"1 flash in the center of the screen, framed",14.8,16.733,False
+ScalarImplicature1_TargetPremise(Negative),2,"multiple flashes roughly in the center of the screen, framed",20.067,23.6,False
+ScalarImplicature1_TargetPremise(Positive),0,"multiple flashes roughly in the center of the screen, framed",8.8,10.633,False
+ScalarImplicature1_TargetPremise(Positive),1,"1 flash in the center of the screen, framed",13.6,17.267,False
+ScalarImplicature2_ControlPremise(Negative),0,"16 flashes in a horizontal row, framed",7.933,9.6,False
+ScalarImplicature2_ControlPremise(Negative),1,"1 flash in the center of the screen, framed",12.533,14.267,False
+ScalarImplicature2_ControlPremise(Negative),2,"1 flash in the center of the screen, framed",17.433,20.3,False
+ScalarImplicature2_ControlPremise(Positive),0,"16 flashes in a horizontal row, framed",7.633,9.567,False
+ScalarImplicature2_ControlPremise(Positive),1,"16 flashes in a horizontal row, framed",12.267,15.033,False
+ScalarImplicature2_TargetPremise(Negative),0,"16 flashes in a horizontal row, framed",7.6,9.167,False
+ScalarImplicature2_TargetPremise(Negative),1,"1 flash in the center of the screen, framed",12.1,13.867,False
+ScalarImplicature2_TargetPremise(Negative),2,"16 flashes in a horizontal row, framed",16.933,20.167,False
+ScalarImplicature2_TargetPremise(Positive),0,"16 flashes in a horizontal row, framed",7.8,9.633,False
+ScalarImplicature2_TargetPremise(Positive),1,"1 flash in the center of the screen, framed",12.4,16.033,False
+ScalarImplicature3_ControlPremise(Negative),0,"19 distinct swirls, clustered around the center of the screen, framed",10.167,12.367,False
+ScalarImplicature3_ControlPremise(Negative),1,"1 swirl in the center of the screen, framed",15.333,17.433,False
+ScalarImplicature3_ControlPremise(Negative),2,"1 swirl in the center of the screen, framed",20.2,23.967,False
+ScalarImplicature3_ControlPremise(Positive),0,"19 distinct swirls, clustered around the center of the screen, framed",9.7,11.767,False
+ScalarImplicature3_ControlPremise(Positive),1,"19 distinct swirls, clustered around the center of the screen, framed",14.567,18.0,False
+ScalarImplicature3_TargetPremise(Negative),0,"19 distinct swirls, clustered around the center of the screen, framed",9.733,11.633,False
+ScalarImplicature3_TargetPremise(Negative),1,"1 swirl in the center of the screen, framed",14.267,16.367,False
+ScalarImplicature3_TargetPremise(Negative),2,"19 distinct swirls, clustered around the center of the screen, framed",19.2,23.033,False
+ScalarImplicature3_TargetPremise(Positive),0,"19 distinct swirls, clustered around the center of the screen, framed",10.333,12.5,False
+ScalarImplicature3_TargetPremise(Positive),1,"1 swirl in the center of the screen, framed",15.133,18.967,False
+Supplement1_ControlPremise,0,"pink spot appears under ""this"" & disappears",15.567,17.033,True
+Supplement1_TargetPremise,0,pink spot appears in the center of the screen & disappears,16.033,19.133,False
+Supplement2_ControlPremise,0,"purple spot appears under ""this"" & disappears",18.067,19.5,True
+Supplement2_TargetPremise,0,purple spot appears in the center of the screen & disappears,17.133,19.867,False

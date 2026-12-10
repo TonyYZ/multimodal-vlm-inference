@@ -18,6 +18,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MODEL_ID = "Qwen/Qwen2.5-Omni-7B"
 DEFAULT_VIDEO_DIR = PROJECT_ROOT / "materials" / "gestures" / "OSF Stimuli Anonymized"
 DEFAULT_STORIES = PROJECT_ROOT / "materials" / "stories" / "TSC_EXP_1_Stories.rtf"
+CLEAR_CONTROLS = PROJECT_ROOT / "code" / "gesture_statements_clear_controls.json"  # code/extract_clear_controls.py
 PIPELINE_VERSION = "gesture-av-2"
 MODEL_RUNNERS = {
     "Qwen/Qwen2.5-Omni-3B": "qwen25_omni",
@@ -31,9 +32,25 @@ ANONYMIZATION_NOTE = (
     "The blur over the person's face is an anonymization mask. "
     "Do not infer hidden facial details."
 )
-DESCRIPTION_PROMPT_VERSION = "gesture-av-2-mask-note"
+DESCRIPTION_PROMPT_VERSION = "gesture-simple-1-mask-note"
 SANITY_PROMPT_VERSION = "gesture-sanity-2-mask-note"
 RATING_PROMPT_VERSION = "gesture-rating-2-mask-note"
+MAGNITUDE_PROMPT_VERSION = "gesture-magnitude-1"
+MAGNITUDE_MANIFEST = PROJECT_ROOT / "processed" / "gesture_magnitude" / "manifest.csv"  # make_gesture_magnitude_clips.py
+DIFFERENCE_PROMPT_VERSION = "pair-difference-1"
+DIFFERENCE_MANIFEST = PROJECT_ROOT / "processed" / "pair_difference" / "manifest.csv"  # make_difference_pairs.py
+# --task extent: the gesture pairs of the difference manifest, with the dimension named but not the answer.
+EXTENT_PROMPT_VERSION = "pair-extent-1"
+EXTENT_QUESTION = ("This video shows two clips side by side, one on the left and one on the right. Each shows a silent "
+                   "hand gesture. How do the two hand movements differ in how far they go? Answer in one or two sentences.")
+
+
+def native_fps(video: Path) -> float:
+    """The video's own frame rate, rounded to a whole number (MiniCPM-o needs an integer)."""
+    rate = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries",
+                                    "stream=r_frame_rate", "-of", "csv=p=0", str(video)], text=True).strip()
+    numerator, denominator = map(float, rate.split("/"))
+    return float(round(numerator / denominator))
 SANITY_PROMPT = """Inspect the video and its audio. Write two short sections, not JSON:
 Speech: transcribe every spoken word literally, in order. Do not replace silent
 gestures with words. Mark unclear words [inaudible].
@@ -41,40 +58,10 @@ Gestures: briefly describe the visible hand movements in chronological order,
 including direction, repetitions and whether one or both hands are used.
 Use the viewer's left/right. Describe movements, not their inferred meanings.
 Do not add timestamps, invent details, or answer an inference question."""
-DESCRIPTION_PROMPT = """Describe only what you can hear and see in the supplied video.
-This is a perception check, not an inference-rating task.
-Transcribe the spoken English literally. Do not paraphrase, fix grammar, or insert
-words to replace silent gestures. If an utterance stops before a silent gesture,
-transcribe only the words heard; describe the gesture separately.
-Mark unclear speech as [inaudible]. Do not use outside knowledge to fill gaps.
-Describe all visible hand gestures, their movement paths, pointing direction,
-hand configuration, one/two-handedness and repetitions where distinguishable.
-Use viewer-left/viewer-right (the viewer's perspective), not the actor's left/right.
-Keep gesture descriptions physical; do not substitute inferred meanings for
-observed hand movements.
-
-Return valid JSON only:
-{
-  "timeline": [
-    {"order": 1, "type": "speech", "start_s": null, "end_s": null,
-     "text": "literal words heard"},
-    {"order": 2, "type": "gesture", "start_s": null, "end_s": null,
-     "description": "visible hand configuration and movement",
-     "hands": "one | two | unclear", "location": "viewer-left/right/center",
-     "motion": "observed movement path", "repetitions": null}
-  ],
-  "uncertain": ["specific unclear words or visual details"]
-}
-
-Use one flat timeline, ordered by onset, with consecutive order numbers.
-Include speech throughout the video, not only its final sentence.
-Include gestures during speech as well as gestures during silent gaps.
-Speech and gesture entries may overlap in time; do not force them into separate
-non-overlapping stages. Approximate seconds are optional: use null if unsure.
-For actual on-screen words, use type "on_screen_text" and a "text" field;
-do not label spoken words as on-screen text. Ignore filenames and task labels.
-Merging or splitting events is acceptable if content and chronology are preserved.
-Do not mention target/baseline inferences or give an endorsement rating."""
+# Perception check, kept as simple as the animation one (describe_materials.py): a lead-in before the video and
+# one instruction after it. The old JSON prompt (gesture-av-2-mask-note) was replaced on 2026-12-08.
+DESCRIPTION_INTRO = "Here's a video of a person telling a story."
+DESCRIPTION_PROMPT = "Write down what the person says and describe each hand gesture in words, in the order they happen."
 
 
 def parse_description(response: str) -> dict:
@@ -160,13 +147,28 @@ def model_slug(model_id: str) -> str:
     return slug.strip("_")
 
 
+OLD_RATING_INTRO = "To what degree do the video and audio together suggest the following statement?"  # main greedy runs
+USE_OLD_PROMPT = False
+# --prompt-variant: question line and scale labels, as feed_experiment.RATING_PROMPTS (v2 = the default wording).
+RATING_PROMPTS = {
+    "v2": ("To what degree do you infer the following?", "0 = not suggested at all.\n100 = very strongly suggested.\n"),
+    "likely": ("How likely is it that the following is true?", "0 = certainly false.\n100 = certainly true.\n"),
+    "truefalse": ("Based on the video, is the following statement true or false?",
+                  "0 = definitely false.\n100 = definitely true.\n"),
+    "anchored": ("To what degree do you infer the following?",
+                 "0 = the video shows that it is false.\n50 = the video does not say.\n100 = the video shows that it is true.\n"),
+}
+PROMPT_VARIANT = "v2"
+MASK_NOTE = True  # --no-mask-note drops ANONYMIZATION_NOTE from the system prompt
+
+
 def rating_prompt(statement: str) -> str:
+    question, labels = RATING_PROMPTS[PROMPT_VARIANT]
     return (
-        "To what degree do you infer the following?\n\n"
+        (OLD_RATING_INTRO if USE_OLD_PROMPT else question) + "\n\n"
         f"\"{statement}\"\n\n"
         "Answer with a single integer from 0 to 100.\n"
-        "0 = not suggested at all.\n"
-        "100 = very strongly suggested.\n"
+        f"{labels}"
         "Output only the number."
     )
 
@@ -183,8 +185,10 @@ def build_conversation(
                 {
                     "type": "text",
                     "text": (
-                        "You are a multimodal assistant. Answer using only the provided video, "
-                        "including visible gestures and spoken content. " + ANONYMIZATION_NOTE
+                        # The pair-difference task also shows animations, so it gets a generic system prompt.
+                        "You are a multimodal assistant. Answer using only the provided video." if task == "difference"
+                        else "You are a multimodal assistant. Answer using only the provided video, "
+                        "including visible gestures and spoken content." + (" " + ANONYMIZATION_NOTE if MASK_NOTE else "")
                     ),
                 }
             ],
@@ -193,9 +197,12 @@ def build_conversation(
             "role": "user",
             "content": [
                 # Lead-in before the video for the rating task only (describe/sanity keep their own prompts).
-                *([{"type": "text", "text": "Watch the following video."}] if task == "rate" else []),
+                *([{"type": "text", "text": "Watch the following video."}]
+                  if task in ("magnitude", "difference", "extent") or (task == "rate" and not USE_OLD_PROMPT) else []),
+                *([{"type": "text", "text": DESCRIPTION_INTRO}] if task == "describe" else []),
                 {"type": "video", "video": str(video_path.resolve())},
                 {"type": "text", "text": (
+                    statement if task in ("magnitude", "difference", "extent") else  # the question from the manifest
                     DESCRIPTION_PROMPT if task == "describe" else
                     SANITY_PROMPT if task == "sanity" else rating_prompt(statement)
                 )},
@@ -232,18 +239,22 @@ def run_one(
     max_pixels: int = 307200,
     task: str = "rate",
     audit: dict | None = None,
+    temperature: float | None = None,
 ) -> tuple[str, list[dict]]:
     import torch
+    from omni_runners import sampling_kwargs
 
     conversation = build_conversation(video_path, statement, task)
-    conversation[1]["content"][0].update(fps=fps, max_pixels=max_pixels)
+    fps = fps or native_fps(video_path)  # --fps 0: each video's own frame rate
+    # Sampling settings go on the video item (content[0] can be the text lead-in).
+    next(item for item in conversation[1]["content"] if item["type"] == "video").update(fps=fps, max_pixels=max_pixels)
     if runner == "minicpmo":
         from omni_runners import run_minicpmo
 
         response = run_minicpmo(
             model, conversation[1]["content"], max_new_tokens,
             system_message=conversation[0]["content"][0]["text"],
-            use_audio=use_audio_in_video, audit=audit,
+            use_audio=use_audio_in_video, audit=audit, temperature=temperature,
         )
         return response, conversation
     if runner == "gemma4":
@@ -274,7 +285,7 @@ def run_one(
         if not any("audio" in key or "input_features" in key for key in inputs):
             raise RuntimeError("Gemma processor returned no audio features.")
         with torch.inference_mode():
-            output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False)
+            output = model.generate(**inputs, max_new_tokens=max_new_tokens, **sampling_kwargs(temperature))
         audit_generation(inputs, output, max_new_tokens, audit)
         return processor.decode(output[0][inputs.input_ids.shape[1]:], skip_special_tokens=True).strip(), conversation
 
@@ -316,7 +327,9 @@ def run_one(
         audit["sampled_fps"] = video_kwargs["fps"]
         audit_inputs(video_path, inputs, audit, audio=audios[0],
                      sample_rate=processor.feature_extractor.sampling_rate)
-    inputs = inputs.to(model.device).to(model.dtype)
+    from omni_runners import input_dtype
+
+    inputs = inputs.to(model.device).to(input_dtype(model))
 
     with torch.inference_mode():
         text_ids = model.generate(
@@ -324,7 +337,7 @@ def run_one(
             thinker_max_new_tokens=max_new_tokens,
             return_audio=False,
             use_audio_in_video=use_audio_in_video,
-            thinker_do_sample=False,
+            **sampling_kwargs(temperature, "thinker_"),
         )
 
     if isinstance(text_ids, tuple):
@@ -379,6 +392,12 @@ def design_questions(path: Path) -> dict[str, dict[str, str]]:
 
 
 def load_jobs(args) -> list[tuple[Path, str, str]]:
+    if args.task in ("magnitude", "difference", "extent"):
+        with (MAGNITUDE_MANIFEST if args.task == "magnitude" else DIFFERENCE_MANIFEST).open(encoding="utf-8") as f:
+            jobs = [(PROJECT_ROOT / row["video"], row["trial"], row["question"]) for row in csv.DictReader(f)]
+        if args.task == "extent":
+            jobs = [(video, trial, EXTENT_QUESTION) for video, trial, _ in jobs if trial == "gesture"]
+        return jobs[:args.limit] if args.limit else jobs
     if args.video:
         videos = [args.video]
     else:
@@ -388,13 +407,17 @@ def load_jobs(args) -> list[tuple[Path, str, str]]:
         if args.design:
             materials = design_questions(args.design)
         else:
+            controls = json.loads(CLEAR_CONTROLS.read_text(encoding="utf-8"))
             materials = {
-                row["task_name"]: {"target": row["target_inference"], "baseline": row["control_inference"]}
+                row["task_name"]: {"target": row["target_inference"], "baseline": row["control_inference"],
+                                   **controls.get(row["task_name"], {})}
                 for row in extract_gold(args.stories)
             }
     jobs = []
     for video in videos:
-        if video.stem.startswith("Iconicity"):
+        # Iconicity items only have matching/mismatching statements (read as clear_true/clear_false).
+        if video.stem.startswith("Iconicity") and not all(materials.get(video.stem, {}).get(kind)
+                                                          for kind in args.statement_types):
             print(f"Skipping iconicity trial (different task): {video.name}")
             continue
         if not video.exists():
@@ -429,7 +452,8 @@ def parse_args() -> argparse.Namespace:
         description="Rate or describe gesture-study materials using the original video and audio."
     )
     parser.add_argument("--model-id", choices=tuple(MODEL_RUNNERS), default=DEFAULT_MODEL_ID)
-    parser.add_argument("--task", choices=("rate", "describe", "sanity"), default="rate")
+    parser.add_argument("--task", choices=("rate", "describe", "sanity", "magnitude", "difference", "extent"), default="rate")
+    parser.add_argument("--no-mask-note", action="store_true", help="Leave the anonymization-mask note out of the prompt.")
     parser.add_argument("--audit-inputs", action="store_true", help="Audit modalities and output trimming; automatic for sanity.")
     parser.add_argument("--video", type=Path)
     parser.add_argument("--video-dir", type=Path, default=DEFAULT_VIDEO_DIR)
@@ -437,13 +461,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--design", type=Path, help="Use exact questions from the original human-design CSV instead of the story RTF.")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--limit", type=int, help="Maximum jobs: questions for rate, videos for describe.")
-    parser.add_argument("--fps", type=float, default=3.0)
+    parser.add_argument("--fps", type=float, default=3.0, help="0 = each video's own frame rate (rounded).")
     parser.add_argument("--max-pixels", type=int, default=307200)
     parser.add_argument("--resume", action="store_true", help="Skip previously successful ratings.")
     parser.add_argument(
         "--statement-types",
         nargs="+",
-        choices=("target", "baseline"),
+        choices=("target", "baseline", "clear_true", "clear_false"),
         default=["target", "baseline"],
     )
     parser.add_argument("--max-new-tokens", type=int, help="Default: rate=32, describe=2048, sanity=768.")
@@ -452,6 +476,13 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Ignore the video's audio track. By default, audio is used because the premise is spoken.",
     )
+    parser.add_argument("--samples", type=int, default=0, help="Sampled ratings per statement (0 = one greedy rating).")
+    parser.add_argument("--temperature", type=float, default=1.0)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--prompt-variant", choices=tuple(RATING_PROMPTS), default="v2",
+                        help="Rating question and scale labels (see RATING_PROMPTS).")
+    parser.add_argument("--old-prompt", action="store_true",
+                        help="Rating wording of the main greedy runs (OLD_RATING_INTRO, no lead-in).")
     parser.add_argument("--flash-attention-2", action="store_true")
     parser.add_argument("--validate-only", action="store_true")
     return parser.parse_args()
@@ -459,10 +490,17 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    global USE_OLD_PROMPT, MASK_NOTE, PROMPT_VARIANT
+    USE_OLD_PROMPT = args.old_prompt
+    PROMPT_VARIANT = args.prompt_variant
+    MASK_NOTE = not args.no_mask_note
+    temperature = args.temperature if args.samples else None
+    if args.samples and args.task != "rate":
+        raise ValueError("--samples is only for the rating task.")
     if args.max_new_tokens is None:
-        args.max_new_tokens = {"rate": 32, "describe": 2048, "sanity": 768}[args.task]
+        args.max_new_tokens = {"rate": 32, "describe": 2048, "sanity": 768, "magnitude": 16, "difference": 128, "extent": 128}[args.task]
     runner = MODEL_RUNNERS[args.model_id]
-    if args.fps <= 0 or args.max_pixels <= 0 or args.max_new_tokens <= 0 or (args.limit is not None and args.limit <= 0):
+    if args.fps < 0 or args.max_pixels <= 0 or args.max_new_tokens <= 0 or (args.limit is not None and args.limit <= 0):
         raise ValueError("Sampling settings and limit must be positive.")
     if (runner == "gemma4" or args.task != "rate") and args.no_audio_in_video:
         raise ValueError("Gemma and gesture perception checks require audio.")
@@ -474,6 +512,9 @@ def main() -> None:
         "rate": ("inference", "ratings"),
         "describe": ("perception/descriptions", "descriptions"),
         "sanity": ("perception/sanity", "sanity"),
+        "magnitude": ("perception/magnitude", "magnitude"),
+        "difference": ("perception/difference", "difference"),
+        "extent": ("perception/extent", "extent"),
     }[args.task]
     args.output = args.output or PROJECT_ROOT / "results" / "gesture" / output_folder / f"{model_slug(args.model_id)}_{suffix}.jsonl"
     if not args.no_audio_in_video and not (
@@ -488,8 +529,10 @@ def main() -> None:
     jobs = load_jobs(args)
     source_hashes = {video: hashlib.sha256(video.read_bytes()).hexdigest()
                      for video in dict.fromkeys(job[0] for job in jobs)}
-    prompt_version = {"rate": RATING_PROMPT_VERSION, "describe": DESCRIPTION_PROMPT_VERSION,
-                      "sanity": SANITY_PROMPT_VERSION}[args.task]
+    prompt_version = {"rate": RATING_PROMPT_VERSION + ("-old" if args.old_prompt else "")
+                      + ("" if args.prompt_variant == "v2" else "-" + args.prompt_variant), "describe": DESCRIPTION_PROMPT_VERSION,
+                      "sanity": SANITY_PROMPT_VERSION, "magnitude": MAGNITUDE_PROMPT_VERSION,
+                      "difference": DIFFERENCE_PROMPT_VERSION, "extent": EXTENT_PROMPT_VERSION}[args.task] + ("-no-mask-note" if args.no_mask_note else "")
     if not args.no_audio_in_video:
         for video in dict.fromkeys(job[0] for job in jobs):
             validate_audio(video)
@@ -532,19 +575,28 @@ def main() -> None:
             if previous_video in source_hashes and row.get("video_sha256") != source_hashes[previous_video]:
                 raise ValueError("Video content changed; use a new --output.")
             successful = {
-                "describe": row.get("description_json") is not None,
+                "describe": bool(row.get("response", "").strip()),
                 "rate": row.get("score") is not None,
                 # Repetition/budget exhaustion is a model outcome, not a reason to resample.
                 "sanity": row.get("sanity_response_present") is True,
+                "magnitude": bool(row.get("response", "").strip()),
+                "difference": bool(row.get("response", "").strip()),
+                "extent": bool(row.get("response", "").strip()),
             }[args.task]
-            if successful and not row.get("error"):
-                completed.add((Path(row["source_video"]).name, row["statement_type"], row["statement"]))
-    jobs = [job for job in jobs if (job[0].name, job[1], job[2]) not in completed]
+            if row.get("temperature") != temperature:
+                raise ValueError("Cannot mix greedy and sampled (or different-temperature) ratings.")
+            # Sampled: an unparseable answer is a model outcome; only crashed samples are rerun.
+            if (successful and not row.get("error")) or (args.samples and "traceback" not in row):
+                completed.add((Path(row["source_video"]).name, row["statement_type"], row["statement"],
+                               row.get("sample_index", 0)))
+    jobs = [(*job, i) for job in jobs for i in range(args.samples or 1)]
+    jobs = [job for job in jobs if (job[0].name, *job[1:]) not in completed]
     if not jobs:
         print("All requested jobs already completed.")
         return
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is unavailable; submit this script through job_omni.sh.")
+    torch.manual_seed(args.seed)
     load_kwargs = {
         "dtype": "auto",
         "device_map": "auto",
@@ -552,6 +604,9 @@ def main() -> None:
     }
     if args.flash_attention_2:
         load_kwargs["attn_implementation"] = "flash_attention_2"
+    from omni_runners import fp8_kwargs
+
+    load_kwargs.update(fp8_kwargs())
 
     print(f"Loading model: {args.model_id}")
     if runner == "minicpmo":
@@ -567,15 +622,21 @@ def main() -> None:
         model = getattr(transformers, model_class).from_pretrained(args.model_id, **load_kwargs)
         if runner != "gemma4":
             model.disable_talker()
+        if runner == "qwen3_omni":
+            from omni_runners import LastTokenHead
+
+            model.thinker.lm_head = LastTokenHead(model.thinker.lm_head)
         processor = getattr(transformers, processor_class).from_pretrained(args.model_id)
     print("CUDA available:", torch.cuda.is_available())
-    print("Model device:", next(model.parameters()).device)
+    from omni_runners import check_on_gpu
+
+    check_on_gpu(model)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     failures = 0
     with args.output.open("a" if args.resume else "x", encoding="utf-8") as f:
-        for video_path, statement_type, statement in jobs:
-            print(f"Running: {video_path.name} [{statement_type}]")
+        for video_path, statement_type, statement, sample_index in jobs:
+            print(f"Running: {video_path.name} [{statement_type}] sample {sample_index}")
             audit = {} if args.audit_inputs or args.task == "sanity" else None
             try:
                 response, conversation = run_one(
@@ -587,7 +648,7 @@ def main() -> None:
                     use_audio_in_video=not args.no_audio_in_video,
                     runner=runner, fps=args.fps, max_pixels=args.max_pixels,
                     task=args.task,
-                    audit=audit,
+                    audit=audit, temperature=temperature,
                 )
                 record = {
                     "model": args.model_id,
@@ -601,12 +662,11 @@ def main() -> None:
                 }
                 try:
                     if args.task == "describe":
-                        record["description_json"] = parse_description(response)
-                        timeline = record["description_json"]["timeline"]
-                        record["transcript"] = " ".join(
-                            event["text"] for event in timeline if event["type"] == "speech"
-                        )
-                        record["n_gesture_events"] = sum(event["type"] == "gesture" for event in timeline)
+                        if not response.strip():
+                            raise ValueError("Response is empty.")
+                    elif args.task in ("magnitude", "difference", "extent"):
+                        if not response.strip():
+                            raise ValueError("Response is empty.")
                     elif args.task == "sanity":
                         record["sanity_response_present"] = bool(response.strip())
                         if not record["sanity_response_present"]:
@@ -619,7 +679,7 @@ def main() -> None:
                             raise ValueError("Response is not a single integer from 0 to 100.")
                 except ValueError as exc:
                     record["error"] = str(exc)
-                    failures += 1
+                    failures += not args.samples
                 print(f"Output preview ({min(500, len(response))}/{len(response)} characters): {response[:500]}")
             except Exception as exc:
                 failures += 1
@@ -637,7 +697,8 @@ def main() -> None:
                 print(f"Error on {video_path.name} [{statement_type}]: {exc!r}")
                 print(traceback_text)
 
-            record.update(fps=args.fps, max_pixels=args.max_pixels, max_new_tokens=args.max_new_tokens,
+            record.update(sample_index=sample_index, temperature=temperature,
+                          fps=args.fps, max_pixels=args.max_pixels, max_new_tokens=args.max_new_tokens,
                           input_mode="audio-video", task=args.task,
                           pipeline_version=PIPELINE_VERSION,
                           prompt_version=prompt_version, video_sha256=source_hashes[video_path],

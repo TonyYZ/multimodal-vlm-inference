@@ -202,6 +202,10 @@ def group_spec() -> list[dict]:
     return specs
 
 
+# Alternative y-axis (ylim, ticks, label) for rescaled ratings; set by plot_sampled_barcharts.py --zscore / --anchor.
+AXIS = None
+
+
 def plot_bars(
     ax,
     rows: list[dict],
@@ -290,11 +294,18 @@ def plot_bars(
                 zorder=3,
             )
 
-    ax.set_ylim(-4, 104)
-    ax.set_yticks([0, 25, 50, 75, 100])
-    ax.set_yticklabels(["0%", "25%", "50%", "75%", "100%"])
+    if AXIS:
+        ax.set_ylim(*AXIS["ylim"])
+        ax.set_yticks(AXIS["ticks"])
+        ax.axhline(0, color="black", linewidth=0.8, zorder=1)
+        if "dashed" in AXIS:  # e.g. the clear-true level of anchored ratings
+            ax.axhline(AXIS["dashed"], color="#444444", linestyle="--", linewidth=0.8, zorder=1)
+    else:
+        ax.set_ylim(-4, 104)
+        ax.set_yticks([0, 25, 50, 75, 100])
+        ax.set_yticklabels(["0%", "25%", "50%", "75%", "100%"])
     if show_ylabel:
-        ax.set_ylabel("Mean endorsement", fontsize=12)
+        ax.set_ylabel(AXIS["label"] if AXIS else "Mean endorsement", fontsize=12)
     if show_xlabel:
         ax.set_xlabel("Premises", fontsize=12)
     ax.set_title(title, fontsize=MODEL_TITLE_SIZE, loc="left", pad=58 if compact_headers else 34)

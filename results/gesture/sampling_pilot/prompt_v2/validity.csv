@@ -1,0 +1,6 @@
+model,n_responses,parse_rate,n_samples,literal_check_mean,literal_check_median,human_literal_check_p10,included
+google/gemma-4-12B-it | audio-video | T=1.0,6138,0.9970674486803519,99,3.755050505050505,1.25,63.550000000000004,False
+openbmb/MiniCPM-o-4_5 | audio-video | T=1.0,6138,0.9982078853046595,99,14.432659932659933,13.25,63.550000000000004,False
+Qwen/Qwen2.5-Omni-3B | audio-video | T=1.0,6138,0.9990224828934506,99,-11.79124579124579,-12.5,63.550000000000004,False
+Qwen/Qwen2.5-Omni-7B | audio-video | T=1.0,6138,0.9995112414467253,99,0.1691919191919192,-2.0,63.550000000000004,False
+Qwen/Qwen3-Omni-30B-A3B-Instruct | audio-video | T=1.0,6138,0.9977191267513849,99,2.307239057239057,4.25,63.550000000000004,False

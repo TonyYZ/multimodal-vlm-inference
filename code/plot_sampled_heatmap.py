@@ -6,7 +6,7 @@ Right: d_model - d_human (human-comparison LRT, the main test). A ≈ marks test
 Cells show the estimate and its LRT significance (*** p < .001, ** p < .01, * p < .05, ns).
 Models failing the inclusion criteria (validity.csv) are labelled "excluded".
 Inputs (the folder of --lrt, default results/animation/sampling_pilot): sampled_likelihood_ratio_tests.csv, effect_distributions.csv,
-validity.csv. Output: sampled_test_heatmap.{png,pdf}.
+validity.csv. Output: sampled_test_heatmap.{png,pdf}. Gesture: --lrt results/gesture/sampling_pilot/prompt_v2/...
 """
 import argparse
 from pathlib import Path
@@ -71,6 +71,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--lrt", type=Path, default=PILOT / "sampled_likelihood_ratio_tests.csv")
     parser.add_argument("--output", type=Path, default=PILOT / "sampled_test_heatmap")
+    parser.add_argument("--mode", choices=["pure-video", "split"], help="plot only this input mode")
     args = parser.parse_args()
     lrt = key_rows(pd.read_csv(args.lrt, keep_default_na=False))
     validity = pd.read_csv(args.lrt.parent / "validity.csv", keep_default_na=False)
@@ -81,16 +82,18 @@ def main():
     equivalent = {(r.source, r.condition, r.environment): str(r.equivalent) == "True" for r in effects.itertuples()}
 
     models = sorted(set(lrt.model) - {"Human"}, key=lambda s: (s.split(" | ")[1] != "split", model_sort_key(s)))
+    if args.mode:
+        models = [m for m in models if m.endswith(" | " + args.mode)]
     within = lrt[lrt.analysis == "within"].set_index(["model", "condition", "environment"])
     comparison = lrt[lrt.analysis == "human comparison"].set_index(["model", "condition", "environment"])
     grid = lambda frame, sources, column: np.array(
         [[frame.loc[(s, *t), column] if (s, *t) in frame.index else np.nan for t in TESTS] for s in sources])
 
     sources = ["Human", *models]
-    fig, (left, right) = plt.subplots(1, 2, figsize=(15, 7.2), dpi=180,
+    fig, (left, right) = plt.subplots(1, 2, figsize=(15, 1.6 + .3 * len(sources)), dpi=180,
                                       gridspec_kw=dict(width_ratios=[1, 1], wspace=.08))
     image = draw(left, grid(within, sources, "d_scale_estimate"), grid(within, sources, "p_value"),
-                 [[""] * len(TESTS)] * len(sources), [row_label(s, excluded) for s in sources],
+                 [[""] * len(TESTS)] * len(sources), [row_label(s, excluded).replace(f"  ({args.mode})", "") if args.mode else row_label(s, excluded) for s in sources],
                  "Effect d (within-source LRT)", 160)
     fig.colorbar(image, ax=left, orientation="horizontal", fraction=.04, pad=.12, label="d (rating points)")
     mark = [["≈" if equivalent.get((s, *t)) else "" for t in TESTS] for s in models]
@@ -102,8 +105,11 @@ def main():
     right.text(3, 0, "reference row (humans)", ha="center", va="center", fontsize=8, color="#888888")
     fig.colorbar(image, ax=right, orientation="horizontal", fraction=.04, pad=.12,
                  label="d_model − d_human (blue: weaker than humans, red: stronger)")
-    fig.suptitle("Animation study, temperature samples (T = 1, n = 99): LRT results per test", fontsize=12, x=.02,
-                 ha="left")
+    mode = f", {args.mode} input" if args.mode else ""
+    n = validity.n_samples.astype(int).max()
+    study = "Gesture" if "gesture" in args.lrt.parts else "Animation"
+    fig.suptitle(f"{study} study, temperature samples (T = 1, n = {n}{mode}): LRT results per test", fontsize=12,
+                 x=.02, ha="left")
     for fmt in ("png", "pdf"):
         fig.savefig(args.output.with_suffix(f".{fmt}"), bbox_inches="tight")
     print(f"Wrote {args.output}.png/.pdf")

@@ -1,0 +1,98 @@
+{
+  "materials\\animations\\Homogeneity1_TargetPremise(Negative).m4v": {
+    "clear_false": "Terry will laser the stars.",
+    "clear_true": "Terry will not laser the stars."
+  },
+  "materials\\animations\\Homogeneity1_TargetPremise(Positive).m4v": {
+    "clear_false": "Lucas will not laser the stars.",
+    "clear_true": "Lucas will laser the stars."
+  },
+  "materials\\animations\\Homogeneity2_TargetPremise(Negative).m4v": {
+    "clear_false": "Nathan will color the diamonds blue.",
+    "clear_true": "Nathan will not color the diamonds blue."
+  },
+  "materials\\animations\\Homogeneity2_TargetPremise(Positive).m4v": {
+    "clear_false": "Misha will not color the diamonds blue.",
+    "clear_true": "Misha will color the diamonds blue."
+  },
+  "materials\\animations\\Presupposition1_TargetPremise(None).m4v": {
+    "clear_false": "Jane says that none of the union representatives will go into a hyperactive state.",
+    "clear_true": "Jane says that none of the union representatives will go into a meditative state."
+  },
+  "materials\\animations\\Presupposition1_TargetPremise(Question).m4v": {
+    "clear_false": "Bill asks whether the union representative will go into a hyperactive state.",
+    "clear_true": "Bill asks whether the union representative will go into a meditative state."
+  },
+  "materials\\animations\\Presupposition2_TargetPremise(None).m4v": {
+    "clear_false": "Meryl says that none of the secretaries’ antennae will become striped.",
+    "clear_true": "Meryl says that none of the secretaries’ antennae will become spotted."
+  },
+  "materials\\animations\\Presupposition2_TargetPremise(Question).m4v": {
+    "clear_false": "Susan asks whether the secretary’s antenna will become striped.",
+    "clear_true": "Susan asks whether the secretary’s antenna will become spotted."
+  },
+  "materials\\animations\\ScalarImplicature1_ControlPremise(Negative).m4v": {
+    "clear_false": "This week, Jenny will punch a lot.",
+    "clear_true": "This week, Jenny will not punch at all."
+  },
+  "materials\\animations\\ScalarImplicature1_ControlPremise(Positive).m4v": {
+    "clear_false": "This week, John will not punch at all.",
+    "clear_true": "This week, John will punch a lot."
+  },
+  "materials\\animations\\ScalarImplicature1_TargetPremise(Negative).m4v": {
+    "clear_false": "This week, Jenny will punch a lot.",
+    "clear_true": "This week, Jenny will not punch a lot."
+  },
+  "materials\\animations\\ScalarImplicature1_TargetPremise(Positive).m4v": {
+    "clear_false": "This week, John will not punch at all.",
+    "clear_true": "This week, John will punch."
+  },
+  "materials\\animations\\ScalarImplicature2_ControlPremise(Negative).m4v": {
+    "clear_false": "This week, Polly will shoot at many targets.",
+    "clear_true": "This week, Polly will not shoot at any targets."
+  },
+  "materials\\animations\\ScalarImplicature2_ControlPremise(Positive).m4v": {
+    "clear_false": "This week, Peter will not shoot at any targets.",
+    "clear_true": "This week, Peter will shoot at many targets."
+  },
+  "materials\\animations\\ScalarImplicature2_TargetPremise(Negative).m4v": {
+    "clear_false": "This week, Polly will shoot at many targets.",
+    "clear_true": "This week, Polly will not shoot at many targets."
+  },
+  "materials\\animations\\ScalarImplicature2_TargetPremise(Positive).m4v": {
+    "clear_false": "This week, Peter will not shoot at any targets.",
+    "clear_true": "This week, Peter will shoot at targets."
+  },
+  "materials\\animations\\ScalarImplicature3_ControlPremise(Negative).m4v": {
+    "clear_false": "This week, Mikey will paint many swirls.",
+    "clear_true": "This week, Mikey will not paint any swirls."
+  },
+  "materials\\animations\\ScalarImplicature3_ControlPremise(Positive).m4v": {
+    "clear_false": "This week, Mabel will not paint any swirls.",
+    "clear_true": "This week, Mabel will paint many swirls."
+  },
+  "materials\\animations\\ScalarImplicature3_TargetPremise(Negative).m4v": {
+    "clear_false": "This week, Mikey will paint many swirls.",
+    "clear_true": "This week, Mikey will not paint many swirls."
+  },
+  "materials\\animations\\ScalarImplicature3_TargetPremise(Positive).m4v": {
+    "clear_false": "This week, Mabel will not paint any swirls.",
+    "clear_true": "This week, Mabel will paint swirls."
+  },
+  "materials\\animations\\Supplement1_ControlPremise.m4v": {
+    "clear_false": "If Mitchell annoys a friend today by flashing a laser, he’s not going to get a detention.",
+    "clear_true": "If Mitchell annoys a friend today by flashing a laser, he’s going to get a detention."
+  },
+  "materials\\animations\\Supplement1_TargetPremise.m4v": {
+    "clear_false": "If Cheryl annoys a friend today, which involves flashing a laser, she won’t get a detention.",
+    "clear_true": "If Cheryl annoys a friend today, which involves flashing a laser, she’s going to get a detention."
+  },
+  "materials\\animations\\Supplement2_ControlPremise.m4v": {
+    "clear_false": "If Tegan successfully blasts her laser by flashing the color purple, she won’t pass the exam.",
+    "clear_true": "If Tegan successfully blasts her laser by flashing the color purple, she’ll pass the exam."
+  },
+  "materials\\animations\\Supplement2_TargetPremise.m4v": {
+    "clear_false": "If Mason successfully blasts his laser, which involves flashing the color purple, he won’t pass the exam.",
+    "clear_true": "If Mason successfully blasts his laser, which involves flashing the color purple, he’ll pass the exam."
+  }
+}
