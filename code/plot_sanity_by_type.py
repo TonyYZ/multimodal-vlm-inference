@@ -14,8 +14,8 @@ import matplotlib.pyplot as plt
 
 from plot_sanity_checks import OUT, label, load, name, summary
 
-TYPES = {"Homogeneity": "Homogeneity", "Presupposition": "Presupposition", "ScalarImplicature": "Scalar implicature",
-         "Supplement": "Supplement", "Iconicity": "Iconicity"}
+TYPES = {"ScalarImplicature": "Scalar implicature", "Presupposition": "Presupposition", "Supplement": "Supplement",
+         "Homogeneity": "Homogeneity", "Iconicity": "Iconicity"}  # order of the original papers (Tieu et al.)
 
 
 def add_type(frame):

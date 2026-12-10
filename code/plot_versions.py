@@ -15,7 +15,8 @@ Anchor (normalized and share plots): paraphrase in both studies.
 <study>_versions_raw: mean raw rating per model, version and statement type (mean over stories +/- SEM).
 <study>_versions_scatter: per version, each model's mean clear-true (x) against clear-false (y) rating; ideal = bottom
   right (100, 0), the diagonal = no difference between true and false.
-Every figure starts with an example story (EXAMPLES): what each version shows and the two control statements.
+Every figure starts with examples (EXAMPLES): one box per inference type with the slot, its paraphrase and the two
+  control statements.
 <study>_versions_share: clear-true only, 100 x (original - blank) / (anchor - blank) per model on its mean ratings:
   how much of what the words add over the blank version the gesture / animation itself adds (0 = nothing, 100 = all).
   Not for clear false: the anchor and blank barely differ there, so the ratio is noise.
@@ -45,19 +46,37 @@ KINDS = {"clear_true": "Clear true", "clear_false": "Clear false"}
 COLOURS = {"clear_true": "#4c78a8", "clear_false": "#e45756"}
 SHORT = {"Homogeneity": "Homogeneity", "Presupposition": "Presup-\nposition", "Scalar implicature": "Scalar\nimplicature",
          "Supplement": "Supplement", "Iconicity": "Iconicity"}
-EXAMPLES = {  # one story per study: what the slot shows in each version, then the two control statements
-    "gesture": 'Example (ScalarImplicature1, Positive). Speech: "Today, at the next mile marker, he will ___"\n'
-               "  blank:         the frame before the gesture, held still (no gesture)\n"
-               "  original:      the speaker silently makes the TURN-WHEEL gesture (turning a wheel partway)\n"
-               '  paraphrase:    the frame before the gesture, with "turn the wheel" written on screen\n'
-               'Clear true:  "At the next mile marker, John will turn the wheel."\n'
-               'Clear false: "At the next mile marker, John will not turn the wheel at all."',
-    "animation": 'Example (ScalarImplicature1, Positive). Text slide: "This week, John will..."\n'
-                 "  blank:      empty slide\n"
-                 "  original:   animation slide: 1 flash in the center of the screen\n"
-                 '  paraphrase: text slide "punch the bag once"\n'
-                 'Clear true:  "This week, John will punch."\n'
-                 'Clear false: "This week, John will not punch at all."',
+EXAMPLES = {  # per study: a header on the versions, then one story per inference type:
+    # (type, the sentence around the slot ___, the paraphrase, clear true, clear false)
+    "gesture": ("Gesture examples. ___ = the gesture slot.  blank: the frame before the gesture, held still.  "
+                "original: the silent gesture.  paraphrase: the gesture's words written on screen.",
+                [("Homogeneity", "...Sam will find ___ and ___. Sam will ___.", "take the coins",
+                  "Sam will take the coins.", "Sam will not take the coins."),
+                 ("Presupposition", "...they worry that: None of their friends will ___.", "turn the wheel",
+                  "Blake and Diane worry that none of their friends will turn the wheel.",
+                  "Blake and Diane worry that none of their friends will turn their heads."),
+                 ("Scalar implicature", "...Today, at the next mile marker, he will ___.", "turn the wheel",
+                  "At the next mile marker, John will turn the wheel.",
+                  "At the next mile marker, John will not turn the wheel at all."),
+                 ("Supplement", "If June bugs a classmate today -- ___, she will get a detention.",
+                  "which will involve hitting her",
+                  "If June bugs a classmate today, which will involve hitting, she will get a detention.",
+                  "If June bugs a classmate today, which will involve hitting, she won't get a detention."),
+                 ("Iconicity", "...he will ___. (gesture: turning a SMALL wheel)", "turn the small wheel",
+                  "The wheel is small.", "The wheel is large.")]),
+    "animation": ("Animation examples. ___ = the animation slide.  blank: an empty slide.  original: the animation.  "
+                  "paraphrase: a text slide saying what it means.",
+                  [("Homogeneity", "Lucas will... ___ (blue spot on the stars)", "laser the stars",
+                    "Lucas will laser the stars.", "Lucas will not laser the stars."),
+                   ("Presupposition", "None of the union representatives' antennae will... ___ (bar turns blue)",
+                    "turn blue", "Jane says that none of the union representatives will go into a meditative state.",
+                    "Jane says that none of the union representatives will go into a hyperactive state."),
+                   ("Scalar implicature", "This week, John will... ___ (1 flash)", "punch the bag once",
+                    "This week, John will punch.", "This week, John will not punch at all."),
+                   ("Supplement", "If Cheryl annoys a friend today ___ (pink spot) she's going to get a detention.",
+                    "which will involve a pink laser",
+                    "If Cheryl annoys a friend today, which involves flashing a laser, she's going to get a detention.",
+                    "If Cheryl annoys a friend today, which involves flashing a laser, she won't get a detention.")]),
 }
 MIN_GAP = 20  # anchor-version true - false gap below which the normalization is flagged as unstable
 MIN_LIFT = 10  # clear-true anchor - blank difference below which the share is left out
@@ -245,9 +264,7 @@ def plot_scatter_grid(datas):
                  fontsize=11, x=.02, ha="left")
     fig.tight_layout()
     number_points(fig, axes)
-    for k, study in enumerate(datas):
-        fig.text(.01 + .5 * k, 1.0, EXAMPLES[study], fontsize=7, va="bottom", ha="left", family="monospace",
-                 bbox=dict(boxstyle="round,pad=.5", facecolor="#f4f4f4", edgecolor="#cccccc"))
+    add_examples(fig, datas)
     out = OUT.with_name("versions_scatter_2x3")
     for fmt in ("png", "pdf"):
         fig.savefig(out.with_suffix(f".{fmt}"), bbox_inches="tight")
@@ -293,9 +310,7 @@ def plot_type_bars(datas):
     fig.suptitle("Clear controls by inference type and video version (bar = mean over models ± SEM, dot = one model)",
                  fontsize=11, x=.02, ha="left")
     fig.tight_layout(rect=(0, 0, 1, .93))
-    for k, study in enumerate(datas):
-        fig.text(.01 + .5 * k, 1.0, EXAMPLES[study], fontsize=7, va="bottom", ha="left", family="monospace",
-                 bbox=dict(boxstyle="round,pad=.5", facecolor="#f4f4f4", edgecolor="#cccccc"))
+    add_examples(fig, datas)
     out = OUT.with_name("versions_by_type_bars")
     for fmt in ("png", "pdf"):
         fig.savefig(out.with_suffix(f".{fmt}"), bbox_inches="tight")
@@ -342,10 +357,36 @@ def number_points(fig, axes):
              ha="left", family="monospace", bbox=dict(boxstyle="round,pad=.5", facecolor="white", edgecolor="#cccccc"))
 
 
+def add_examples(fig, studies, fontsize=8):
+    """Above the figure, per study (first study on top): a header line, then one box per inference type side by side."""
+    import textwrap
+
+    width_in, height_in = fig.get_size_inches()
+    line = fontsize * 1.3 / 72 / height_in  # one text line in figure fraction
+    y = 1.01
+    for study in reversed(list(studies)):
+        header, items = EXAMPLES[study]
+        items = sorted(items, key=lambda item: list(TYPES.values()).index(item[0]))  # paper order
+        chars = int(width_in * 72 / len(items) / (.52 * fontsize)) - 4  # characters per line in one box
+        wrap = lambda prefix, text: textwrap.fill(text, chars, initial_indent=prefix, subsequent_indent="   ")
+        boxes = ["\n".join([wrap("", sentence), wrap("paraphrase: ", f'"{words}"'),
+                            wrap("true: ", f'"{true}"'), wrap("false: ", f'"{false}"')])
+                 for kind, sentence, words, true, false in items]
+        top = y + (max(b.count("\n") for b in boxes) + 1 + 1.2) * line  # tallest box + its padding
+        for k, ((kind, *_), text) in enumerate(zip(items, boxes)):
+            x = .01 + k * .98 / len(items)
+            fig.text(x, top, text, fontsize=fontsize, va="top", ha="left", linespacing=1.3,
+                     bbox=dict(boxstyle="round,pad=.5", facecolor="#f4f4f4", edgecolor="#cccccc"))
+            fig.text(x - .004, top + .9 * line, kind, fontsize=fontsize + 1, va="bottom", ha="left", fontweight="bold")
+        y = top + 2.6 * line
+        header = textwrap.fill(header, int(width_in * 72 / (.52 * (fontsize + 1))))
+        fig.text(.01, y, header, fontsize=fontsize + 1, va="bottom", ha="left", style="italic")
+        y += (header.count("\n") + 1 + 1.5) * line
+
+
 def save(fig, stem):
     out = OUT.with_name(stem)
-    fig.text(.01, 1.0, EXAMPLES[stem.split("_")[0]], fontsize=8, va="bottom", ha="left", family="monospace",
-             bbox=dict(boxstyle="round,pad=.5", facecolor="#f4f4f4", edgecolor="#cccccc"))
+    add_examples(fig, [stem.split("_")[0]])
     for fmt in ("png", "pdf"):
         fig.savefig(out.with_suffix(f".{fmt}"), bbox_inches="tight")
     plt.close(fig)
