@@ -7,14 +7,9 @@ Animation (make_animation_versions.py, pure video): original, paraphrase (each a
   blank (a blank slide).
 Anchor (normalized and share plots): paraphrase in both studies.
 
-<study>_versions_heatmap: mean clear-true and clear-false rating per model x inference type, one row per version
-  (bottom row of each panel = mean over models). Ideal: true 100, false 0.
 <study>_versions_normalized: each model's ratings rescaled by its own anchor-version ratings
   (0 = its mean clear-false rating there, 100 = its mean clear-true rating there), mean over stories +/- SEM.
   A model that gets as much from the gesture / animation as from its words scores 100 (true) and 0 (false).
-<study>_versions_raw: mean raw rating per model, version and statement type (mean over stories +/- SEM).
-<study>_versions_scatter: per version, each model's mean clear-true (x) against clear-false (y) rating; ideal = bottom
-  right (100, 0), the diagonal = no difference between true and false.
 Every figure starts with examples (EXAMPLES): one box per inference type with the slot, its paraphrase and the two
   control statements.
 <study>_versions_share: clear-true only, 100 x (original - blank) / (anchor - blank) per model on its mean ratings:
@@ -22,14 +17,18 @@ Every figure starts with examples (EXAMPLES): one box per inference type with th
   Not for clear false: the anchor and blank barely differ there, so the ratio is noise.
 Models are ranked best first by their clear-true minus clear-false gap on the original version.
 Gesture runs at the frame rate set by GESTURE_FPS in plot_sanity_checks.py.
-Output: results/sanity_checks/{gesture,animation}_versions_{heatmap,normalized,share,raw,scatter}.{png,pdf}
+versions_scatter_2x3: per study (rows) and version, each model's mean clear-true (x) against clear-false (y) rating;
+  ideal = bottom right (100, 0), the diagonal = no difference between true and false.
+versions_by_type_bars: per study and statement type, one bar per version and inference type (mean over models).
+Output: results/sanity_checks/{gesture,animation}_versions_{normalized,share}.{png,pdf},
+  versions_scatter_2x3.{png,pdf}, versions_by_type_bars.{png,pdf}
 """
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 from plot_model_barcharts import model_sort_key
-from plot_sanity_by_type import TYPES, add_type, heatmap
+from plot_sanity_by_type import TYPES, add_type
 from plot_sanity_checks import GESTURE_FPS, OUT, ROOT, label, leading_score, read
 
 STUDIES = {
@@ -108,27 +107,6 @@ def ranked(data):
     means = data[data.version == "original"].groupby(["model", "statement_type"]).score.mean().unstack()
     gap = (means.clear_true - means.clear_false).loc[sorted(means.index, key=model_sort_key)]
     return list(gap.sort_values(ascending=False, kind="stable").index)
-
-
-def plot_heatmaps(study, data):
-    versions = [v for v in STUDIES[study]["versions"] if v in set(data.version)]
-    models = ranked(data)
-    types = [t for t in TYPES.values() if t in set(data.type)]
-    counts = data.groupby("type").source_video.nunique()
-    columns = [f"{SHORT[t]}\n(n={counts[t]})" for t in types] + ["All"]
-    fig, axes = plt.subplots(len(versions), 2, figsize=(15, (1.1 + .42 * len(models)) * len(versions)), dpi=180,
-                             squeeze=False)
-    for row, version in zip(axes, versions):
-        for ax, (kind, kind_label) in zip(row, KINDS.items()):
-            frame = data[(data.version == version) & (data.statement_type == kind)]
-            table = frame.pivot_table(index="model", columns="type", values="score").reindex(index=models, columns=types)
-            table["All"] = frame.groupby("model").score.mean()
-            heatmap(ax, table, columns, f"{version}: {kind_label.lower()} (ideal {100 if kind == 'clear_true' else 0})",
-                    "mean rating (0-100)", vmin=0)
-    fig.suptitle(f"{study.title()} clear controls by video version: mean rating per model and inference type",
-                 fontsize=12, x=.02, ha="left")
-    fig.tight_layout(rect=(0, 0, 1, .985))
-    save(fig, f"{study}_versions_heatmap")
 
 
 def plot_normalized(study, data):
@@ -210,47 +188,6 @@ def plot_share(study, data):
 
 VERSION_COLOURS = {"blank": "#bab0ac", "original": "#4c78a8", "paraphrase": "#f58518"}
 
-
-
-def plot_raw(study, data):
-    """Mean raw rating per model, one panel per statement type, one bar per version (mean over stories +/- SEM)."""
-    anchor = STUDIES[study]["anchor"]
-    versions = sorted(set(data.version), key=lambda v: (v != "blank", v != "original", v == anchor))  # anchor last
-    models = ranked(data)[::-1]  # best model on top
-    stats = data.groupby(["statement_type", "version", "model"]).score.agg(["mean", "sem"])
-    fig, axes = plt.subplots(1, 2, figsize=(12, 1.2 + .6 * len(models)), dpi=180, sharey=True)
-    y, width = np.arange(len(models)), .8 / len(versions)
-    for ax, (kind, kind_label) in zip(axes, KINDS.items()):
-        for k, version in enumerate(versions):
-            s = stats.xs((kind, version), level=("statement_type", "version")).reindex(models)
-            offset = (len(versions) - 1 - k - (len(versions) - 1) / 2) * width  # first version on top
-            ax.barh(y + offset, s["mean"], width * .95, xerr=s["sem"], capsize=1.5, label=version,
-                    color=VERSION_COLOURS[version], error_kw=dict(linewidth=.7))
-            for yi, m, e in zip(y + offset, s["mean"], s["sem"].fillna(0)):
-                if not np.isnan(m):
-                    ax.text(m + e + 1.5, yi, f"{m:.0f}", va="center", fontsize=6)
-        ax.set_xlim(0, 108)
-        ax.set_title(f"{kind_label} (ideal {100 if kind == 'clear_true' else 0})", fontsize=10, loc="left")
-        ax.set_xlabel("mean rating (0-100)", fontsize=8)
-        ax.grid(axis="x", alpha=.25)
-    axes[0].set_yticks(y, [label(m) for m in models], fontsize=8)
-    handles, labels = axes[0].get_legend_handles_labels()
-    axes[1].legend(handles, labels, frameon=False, fontsize=8, loc="lower right")
-    fig.suptitle(f"{study.title()} clear controls by video version: mean rating per model (mean over stories ± SEM)",
-                 fontsize=11, x=.02, ha="left")
-    fig.tight_layout()
-    save(fig, f"{study}_versions_raw")
-
-
-def plot_scatter(study, data):
-    versions = [v for v in STUDIES[study]["versions"] if v in set(data.version)]
-    fig, axes = plt.subplots(1, len(versions), figsize=(4.4 * len(versions), 4.8), dpi=180, sharey=True)
-    scatter_row(axes, data, versions)
-    fig.suptitle(f"{study.title()} clear controls: clear true against clear false per model "
-                 f"(star = ideal, dashed = no difference)", fontsize=11, x=.02, ha="left")
-    fig.tight_layout()
-    number_points(fig, axes)
-    save(fig, f"{study}_versions_scatter")
 
 
 def plot_scatter_grid(datas):
@@ -400,11 +337,8 @@ def main():
     for study in STUDIES:
         data = load(study)
         data = data[~data.model.str.endswith("-FP8")]  # 8-bit Omni-30B only ran the prompt sweep (plot_prompt_sweep.py)
-        plot_heatmaps(study, data)
         plot_normalized(study, data)
         plot_share(study, data)
-        plot_raw(study, data)
-        plot_scatter(study, data)
         datas[study] = data
     plot_scatter_grid(datas)
     plot_type_bars(datas)
