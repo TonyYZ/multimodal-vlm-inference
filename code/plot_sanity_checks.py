@@ -76,7 +76,10 @@ def bars(ax, stats, title, xlabel, chance=None, scale=1):
 
 
 def leading_score(response):
-    match = re.match(r"\s*(\d{1,3})(?:\s|$)", str(response))
+    """The rating: the number the response starts with, or (prompt variant "repeat") the number on its last line or at its end."""
+    match = (re.match(r"\s*(\d{1,3})(?:\s|$)", str(response))
+             or re.fullmatch(r"\D{0,15}?(\d{1,3})\W*", str(response).strip().splitlines()[-1].strip() if str(response).strip() else "")
+             or re.search(r"[.!?\"]\s+(\d{1,3})\W*$", str(response).strip()))  # "... will not. 100"
     return float(match[1]) if match and int(match[1]) <= 100 else None
 
 

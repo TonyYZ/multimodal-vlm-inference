@@ -8,7 +8,7 @@ often start rising during the last spoken word) to the end of the motion or the 
   speech_text  - the same frozen frame, with the gesture's words written on screen (e.g. "turn the wheel")
 The gestures are read from the story text (TSC_EXP_1_Stories.rtf) in order; GESTURE_WORDS gives their words.
 Writes processed/gesture_versions/{blank,speech_text}/<video>.mp4 and slots.csv (one row per gesture slot).
-Run with --check to only print the detected slots next to the story's gestures.
+Run with --check to only print the detected slots next to the story's gestures, --only <prefix> to re-render a subset.
 """
 import argparse
 import csv
@@ -30,13 +30,15 @@ FONT = "C:/Windows/Fonts/arialbd.ttf"
 STEP = 0.04  # analysis frame (s)
 GESTURE = re.compile(r"\[[A-Z]+-rep3\][\w-]*|this_[A-Z-]+|\b[A-Z]{2,}(?:-\w+)*\b")
 
-# Words for each gesture, following the clear-true controls (paraphrases of the gestural premise).
+# Words for each gesture, following the clear-true controls (paraphrases of the gestural premise). These are the
+# words shown on screen in the paraphrase videos. IX-left (Homogeneity2) points to the crosses: "the crosses", as in the
+# story file and design file (the "New controls" file said "coins" until corrected).
 GESTURE_WORDS = {
     "[CROSS-rep3]_left": "crosses", "[COIN-rep3]_right": "coins", "[COIN-rep3]_center-right": "coins",
     "[CROSS-rep3]_left_HIGH": "crosses high up", "[COIN-rep3]_right_LOW": "coins low down",
     "[CROSS-rep3]_left_defaultheight": "crosses", "[COIN-rep3]_right_defaultheight": "coins",
     "TAKE-2-handed-right": "take the coins", "TAKE-1-handed-neutral_locus": "take the coins",
-    "IX-left": "the coins", "IX-left-HIGH": "the crosses", "IX-left_defaultheight": "the crosses",
+    "IX-left": "the crosses", "IX-left-HIGH": "the crosses", "IX-left_defaultheight": "the crosses",
     "TURN-WHEEL": "turn the wheel", "TURN-WHEEL-COMPLETELY": "turn the wheel completely",
     "TURN-SMALL-WHEEL": "turn the small wheel", "TURN-SMALL-WHEEL-COMPLETELY": "turn the small wheel completely",
     "TURN-LARGE-WHEEL": "turn the large wheel",
@@ -47,6 +49,38 @@ GESTURE_WORDS = {
     "this_SHOOT-BASKETBALL": "by shooting a basketball", "SHOOT-BASKETBALL": "which will involve shooting a basketball",
 }
 
+# What each gesture looks like in the original videos (checked frame by frame): the form only, not what it means, as
+# the animation golds give only what is on screen. Directions are the speaker's own left / right. The "this_" gestures
+# are made while saying "this" (co-speech); all others are silent.
+GESTURE_GOLD = {
+    "[CROSS-rep3]_left": "silent gesture: the two index fingers crossed over each other, three times, on the speaker's left",
+    "[CROSS-rep3]_left_defaultheight": "silent gesture: the two index fingers crossed over each other, three times, on the speaker's left at chest height",
+    "[CROSS-rep3]_left_HIGH": "silent gesture: the two index fingers crossed over each other, three times, on the speaker's left up at head height",
+    "[COIN-rep3]_right": "silent gesture: one hand makes a small circle with thumb and index finger, three times, on the speaker's right",
+    "[COIN-rep3]_right_defaultheight": "silent gesture: one hand makes a small circle with thumb and index finger, three times, on the speaker's right at chest height",
+    "[COIN-rep3]_right_LOW": "silent gesture: one hand makes a small circle with thumb and index finger, three times, moving down low on the speaker's right",
+    "[COIN-rep3]_center-right": "silent gesture: one hand makes a small circle with thumb and index finger, three times, just right of center",
+    "TAKE-2-handed-right": "silent gesture: both hands reach out to the speaker's right, where she made the circles, close into fists and pull back to the chest",
+    "TAKE-1-handed-neutral_locus": "silent gesture: one open hand reaches forward, closes into a fist and pulls back",
+    "IX-left": "silent gesture: the index finger points to the speaker's left, where she crossed her fingers",
+    "IX-left_defaultheight": "silent gesture: the index finger points to the speaker's left at chest height, where she crossed her fingers",
+    "IX-left-HIGH": "silent gesture: the index finger points up to the speaker's left, where she crossed her fingers up high",
+    "TURN-WHEEL": "silent gesture: both fists, in front of the chest, rotate together part of a turn",
+    "TURN-WHEEL-COMPLETELY": "silent gesture: both fists, in front of the chest, rotate together a full turn, the arms crossing over",
+    "TURN-SMALL-WHEEL": "silent gesture: both fists, close together in front of the chest, rotate together part of a turn",
+    "TURN-SMALL-WHEEL-COMPLETELY": "silent gesture: both fists, close together in front of the chest, rotate together a full turn, the arms crossing over",
+    "TURN-LARGE-WHEEL": "silent gesture: both fists, held far apart with the arms wide, rotate together part of a turn",
+    "LIFT": "silent gesture: both fists rise from the shoulders to about head height, not all the way up",
+    "LIFT-COMPLETELY": "silent gesture: both fists push all the way up above the head, arms straight",
+    "PULL": "silent gesture: both arms reach forward with fists, then pull back part of the way",
+    "PULL-COMPLETELY": "silent gesture: both arms reach forward with fists, then pull all the way back to the shoulders",
+    "WAKE-UP": "silent movement, no hands: the head and upper body jerk up and back",
+    "REMOVE-GLASSES": "silent gesture: both hands, fingers curled, at the temples beside the eyes, then move down and away from the face",
+    "HIT": "silent gesture: one open hand is raised and swung down quickly",
+    "this_HIT": "gesture made while saying 'this': one open hand is raised and swung down quickly",
+    "SHOOT-BASKETBALL": "silent gesture: both hands, palms up, raised beside the head and pushed up and forward with a flick of the wrists",
+    "this_SHOOT-BASKETBALL": "gesture made while saying 'this': both hands, palms up, raised beside the head and pushed up and forward with a flick of the wrists",
+}
 
 # Co-speech gestures have no silent slot; their slot is set by hand from the motion burst.
 MANUAL_SLOTS = {"Supplement1_ControlPremise": [(8.04, 9.56)]}  # HIT made while saying "like this"
@@ -142,6 +176,7 @@ def render(video, slots, stills, out_path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="only print detected slots vs story gestures")
+    parser.add_argument("--only", help="re-render only the videos whose name starts with this (slots.csv stays complete)")
     args = parser.parse_args()
     gestures = story_gestures()
     rows, problems = [], []
@@ -155,7 +190,7 @@ def main():
             continue
         rows += [dict(video=video.name, slot=i, gesture=g, words=GESTURE_WORDS[g], start=a, end=b)
                  for i, (g, (a, b)) in enumerate(zip(expected, slots), start=1)]
-        if args.check:
+        if args.check or (args.only and not video.stem.startswith(args.only)):
             continue
         with tempfile.TemporaryDirectory() as tmp:
             frozen, captioned = [], []

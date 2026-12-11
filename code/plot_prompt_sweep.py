@@ -12,13 +12,20 @@ import plot_versions as pv
 from plot_sanity_checks import label
 
 FOLDERS = {"animation": "clear_controls_paraphrase", "gesture": "clear_controls_speech_text"}
-VARIANTS = {"v2": "", "likely": "_likely", "truefalse": "_truefalse", "anchored": "_anchored"}
+VARIANTS = {"v2": "", "likely": "_likely", "truefalse": "_truefalse", "anchored": "_anchored",
+            "according": "_according", "extremes": "_extremes", "repeat": "_repeat"}
 PROMPTS = ('v2:        "To what degree do you infer the following?"  0 = not suggested at all, 100 = very strongly suggested\n'
            'likely:    "How likely is it that the following is true?"  0 = certainly false, 100 = certainly true\n'
            'truefalse: "Based on the video, is the following statement true or false?"  0 = definitely false, 100 = definitely true\n'
            'anchored:  "To what degree do you infer the following?"  0 = the video shows that it is false,\n'
-           '           50 = the video does not say, 100 = the video shows that it is true')
-COLOURS = {"v2": "#4c78a8", "likely": "#f58518", "truefalse": "#54a24b", "anchored": "#b279a2"}
+           '           50 = the video does not say, 100 = the video shows that it is true\n'
+           'according: "According to the video, is the following true?"  0 = no, 100 = yes\n'
+           'extremes:  "Based on the video, is the following statement true or false?"  100 = true, 0 = false,\n'
+           '           use a number in between only if the video does not make it clear\n'
+           'repeat:    "Is the following true, according to the video?"  0 = false, 100 = true; first write down\n'
+           '           what the video says, word for word, then the number on the last line')
+COLOURS = {"v2": "#4c78a8", "likely": "#f58518", "truefalse": "#54a24b", "anchored": "#b279a2",
+           "according": "#e45756", "extremes": "#72b7b2", "repeat": "#9d755d"}
 
 
 def main():
@@ -26,12 +33,16 @@ def main():
         pv.STUDIES[study]["versions"] = {v: folder + s for v, s in VARIANTS.items()}
         data = pv.load(study)
         variants = [v for v in VARIANTS if v in set(data.version)]
-        shared = set.intersection(*(set(data[data.version == v].model) for v in variants))
+        # Models run with every variant; "repeat" (models often give no number) shows whichever of them it kept.
+        shared = set.intersection(*(set(data[data.version == v].model) for v in variants if v != "repeat"))
         data = data[data.model.isin(shared)]
         means = data.groupby(["version", "model", "statement_type"]).score.mean().unstack()
-        fig, axes = plt.subplots(1, len(variants), figsize=(4.4 * len(variants), 4.8), dpi=180, sharey=True,
-                                 squeeze=False)
-        for ax, variant in zip(axes[0], variants):
+        cols = min(4, len(variants))
+        rows = -(-len(variants) // cols)
+        fig, axes = plt.subplots(rows, cols, figsize=(4.4 * cols, 4.8 * rows), dpi=180, sharey=True, squeeze=False)
+        for ax in axes.flat[len(variants):]:
+            ax.axis("off")
+        for ax, variant in zip(axes.flat, variants):
             m = means.loc[variant]
             ax.plot([0, 100], [0, 100], color="#999999", linestyle="--", linewidth=.8)
             ax.scatter(m.clear_true, m.clear_false, s=28, color=COLOURS[variant], edgecolor="white", linewidth=.8,
@@ -44,7 +55,8 @@ def main():
             ax.set_title(f"{variant}: gap {(m.clear_true - m.clear_false).mean():.0f}", fontsize=10, loc="left")
             ax.set_xlabel("mean clear-true rating (ideal 100)", fontsize=8)
             ax.grid(alpha=.25)
-        axes[0][0].set_ylabel("mean clear-false rating (ideal 0)", fontsize=8)
+        for row in axes:
+            row[0].set_ylabel("mean clear-false rating (ideal 0)", fontsize=8)
         fig.suptitle(f"{study.title()} clear controls on the paraphrase "
                      f"version by rating prompt ({len(shared)} models; star = ideal, dashed = no difference)",
                      fontsize=11, x=.02, ha="left")

@@ -5,7 +5,7 @@ Animation (describe_materials.py, prompt v5, pure video): the story's slide list
   with each animation slide replaced by what the version shows: original = the animation's stage direction,
   paraphrase = a text slide with its paraphrase, blank = a blank slide. Original reuses the v5 judgments.
 Gesture (test_gesture_omni.py --task describe): the story script (TSC_EXP_1_Stories.rtf) with each gesture replaced
-  by what happens at that point: original = a silent gesture depicting its words, speech_text = the speaker holds
+  by what happens at that point: original = what the gesture looks like, form only (GESTURE_GOLD in make_gesture_versions.py), speech_text = the speaker holds
   still while its words appear on screen, blank = the speaker holds still.
 Writes results/{animation,gesture}/perception/judgments/versions/description_judgments.jsonl and
 results/sanity_checks/{animation,gesture}_versions_perception.{png,pdf} (mean judge score per model and version).
@@ -21,7 +21,7 @@ import pandas as pd
 
 from judge_descriptions import JUDGE_PROMPT, judge_with_openai, parse_score, perceptual_gold
 from make_animation_versions import PARAPHRASE
-from make_gesture_versions import GESTURE, GESTURE_WORDS, STORIES
+from make_gesture_versions import GESTURE, GESTURE_GOLD, GESTURE_WORDS, STORIES
 from extract_gold_descriptions import rtf_to_text
 from plot_model_barcharts import model_sort_key
 from plot_sanity_checks import OUT, ROOT, label
@@ -75,7 +75,7 @@ def gesture_gold(script, version):
     def slot(match):
         words = GESTURE_WORDS[match.group(0)]
         said = "this " if match.group(0).startswith("this_") else ""  # co-speech gesture made while saying "this"
-        return said + {"original": f"[silent hand gesture depicting '{words}']",
+        return said + {"original": f"[{GESTURE_GOLD[match.group(0)]}]",
                 "speech_text": f"[the speaker holds still while the words '{words}' appear on screen]",
                 "blank": "[the speaker holds still]"}[version]
     return GESTURE.sub(slot, script)

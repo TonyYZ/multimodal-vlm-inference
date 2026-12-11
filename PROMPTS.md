@@ -187,6 +187,13 @@ Output only the number.
 | `likely` | How likely is it that the following is true? | 0 = certainly false. / 100 = certainly true. |
 | `truefalse` | Based on the video, is the following statement true or false? | 0 = definitely false. / 100 = definitely true. |
 | `anchored` | To what degree do you infer the following? | 0 = the video shows that it is false. / 50 = the video does not say. / 100 = the video shows that it is true. |
+| `according` | According to the video, is the following true? | 0 = no. / 100 = yes. |
+| `extremes` | Based on the video, is the following statement true or false? | 100 = true. / 0 = false. / Use a number in between only if the video does not make it clear. |
+| `repeat` | Is the following true, according to the video? | 0 = false. / 100 = true. — and instead of "Output only the number.": "First write down what the video says, word for word. Then, on the last line, write only the number." (`--max-new-tokens 512`) |
+
+`according`, `extremes` and `repeat` were added on 2026-12-10 (`submit_prompt_sweep2.sh`, gpu-p3 only, so without
+Qwen2.5-VL-32B, Qwen3.8-27B and bf16 Qwen3-Omni-30B). For `repeat` the score is the number on the last line or at the
+end of the answer; a model is left out of a variant when under 90% of its answers give a usable number.
 
 Results: `results/animation/inference/clear_controls_paraphrase_<variant>/` and
 `results/gesture/inference/clear_controls_speech_text_<variant>/`; plotted by `code/plot_prompt_sweep.py`.

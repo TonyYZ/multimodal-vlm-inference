@@ -322,7 +322,14 @@ RATING_PROMPTS = {
                   "0 = definitely false.\n100 = definitely true.\n"),
     "anchored": ("To what degree do you infer the following?",
                  "0 = the video shows that it is false.\n50 = the video does not say.\n100 = the video shows that it is true.\n"),
+    # Second search (2026-12-10): the misses are mostly negated items, read as keyword matches.
+    "according": ("According to the video, is the following true?", "0 = no.\n100 = yes.\n"),
+    "extremes": ("Based on the video, is the following statement true or false?",
+                 "100 = true.\n0 = false.\nUse a number in between only if the video does not make it clear.\n"),
+    "repeat": ("Is the following true, according to the video?", "0 = false.\n100 = true.\n"),  # see ANSWER_LINE
 }
+# "repeat" first writes down what the video says, then gives the number on its last line (needs --max-new-tokens 512).
+ANSWER_LINE = {"repeat": "First write down what the video says, word for word. Then, on the last line, write only the number."}
 PROMPT_VARIANT = "v2"
 
 
@@ -339,7 +346,7 @@ def sequence_content(sequence: dict, statement: str, input_mode: str) -> list[di
         f"\"{statement}\"\n\n"
         "Answer with a single integer from 0 to 100.\n"
         f"{labels}"
-        "Output only the number."
+        + ANSWER_LINE.get(PROMPT_VARIANT, "Output only the number.")
     )
     return [*lead, *material, {"type": "text", "text": question}]
 

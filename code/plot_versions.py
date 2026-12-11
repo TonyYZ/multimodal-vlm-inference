@@ -92,9 +92,11 @@ def load(study):
             rows = rows.drop_duplicates(["model", "source_video", "statement_type"], keep="last")  # latest rerun
             # Drop a model's version if under 90% of its answers are a plain number (e.g. Qwen3.8-27B answers
             # "15005/28" when part of it is offloaded to the CPU on a 44 GB GPU).
-            clean = rows.response.fillna("").str.fullmatch(r"\s*\d{1,3}\s*").groupby(rows.model).mean()
+            # The "repeat" prompt asks for the words first, so there it counts answers that end in a number.
+            clean = (rows.score.notna() if version == "repeat" else
+                     rows.response.fillna("").str.fullmatch(r"\s*\d{1,3}\s*")).groupby(rows.model).mean()
             for model in clean.index[clean < .9]:
-                print(f"{study} {version}: leaving out {model} ({clean[model]:.0%} plain-number answers)")
+                print(f"{study} {version}: leaving out {model} ({clean[model]:.0%} usable answers)")
             rows = rows[rows.model.isin(clean.index[clean >= .9])]
             rows = rows.dropna(subset=["score"])
             frames.append(rows[["model", "source_video", "statement_type", "score"]].assign(version=version))

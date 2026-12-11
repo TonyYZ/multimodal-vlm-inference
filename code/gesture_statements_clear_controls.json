@@ -8,12 +8,12 @@
     "clear_false": "Sam will not take the coins."
   },
   "Homogeneity2_TargetPremise(Negative)": {
-    "clear_true": "Sam will not take the coins.",
-    "clear_false": "Sam will take the coins."
+    "clear_true": "Sam will not take the crosses.",
+    "clear_false": "Sam will take the crosses."
   },
   "Homogeneity2_TargetPremise(Positive)": {
-    "clear_true": "Sam will take the coins.",
-    "clear_false": "Sam will not take the coins."
+    "clear_true": "Sam will take the crosses.",
+    "clear_false": "Sam will not take the crosses."
   },
   "Homogeneity3_TargetPremise(Negative)": {
     "clear_true": "Sam will not take the coins.",

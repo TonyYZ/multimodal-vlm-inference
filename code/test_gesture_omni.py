@@ -157,7 +157,14 @@ RATING_PROMPTS = {
                   "0 = definitely false.\n100 = definitely true.\n"),
     "anchored": ("To what degree do you infer the following?",
                  "0 = the video shows that it is false.\n50 = the video does not say.\n100 = the video shows that it is true.\n"),
+    # Second search (2026-12-10): the misses are mostly negated items, read as keyword matches.
+    "according": ("According to the video, is the following true?", "0 = no.\n100 = yes.\n"),
+    "extremes": ("Based on the video, is the following statement true or false?",
+                 "100 = true.\n0 = false.\nUse a number in between only if the video does not make it clear.\n"),
+    "repeat": ("Is the following true, according to the video?", "0 = false.\n100 = true.\n"),  # see ANSWER_LINE
 }
+# "repeat" first writes down what the video says, then gives the number on its last line (needs --max-new-tokens 512).
+ANSWER_LINE = {"repeat": "First write down what the video says, word for word. Then, on the last line, write only the number."}
 PROMPT_VARIANT = "v2"
 MASK_NOTE = True  # --no-mask-note drops ANONYMIZATION_NOTE from the system prompt
 
@@ -169,7 +176,7 @@ def rating_prompt(statement: str) -> str:
         f"\"{statement}\"\n\n"
         "Answer with a single integer from 0 to 100.\n"
         f"{labels}"
-        "Output only the number."
+        + ANSWER_LINE.get(PROMPT_VARIANT, "Output only the number.")
     )
 
 
@@ -673,10 +680,14 @@ def main() -> None:
                             raise ValueError("Sanity response is empty.")
                     else:
                         cleaned = re.sub(r"^\s*thought\s*\n", "", response, flags=re.IGNORECASE)
-                        match = re.fullmatch(r"\s*(\d{1,3})\s*", cleaned)
+                        if PROMPT_VARIANT == "repeat":  # what the video says, then the number on the last line
+                            match = re.fullmatch(r"\D{0,15}?(\d{1,3})\W*", (cleaned.strip().splitlines() or [""])[-1])
+                        else:
+                            match = re.fullmatch(r"\s*(\d{1,3})\s*", cleaned)
                         record["score"] = int(match[1]) if match and int(match[1]) <= 100 else None
                         if record["score"] is None:
-                            raise ValueError("Response is not a single integer from 0 to 100.")
+                            raise ValueError("Response is not a single integer from 0 to 100"
+                                             + (" on its last line." if PROMPT_VARIANT == "repeat" else "."))
                 except ValueError as exc:
                     record["error"] = str(exc)
                     failures += not args.samples
