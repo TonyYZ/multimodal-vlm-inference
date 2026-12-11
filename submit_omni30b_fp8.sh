@@ -18,14 +18,14 @@ gdesc() { name=$1; slug=$2; model=$3
   done
 }
 gsweep() { name=$1; slug=$2; model=$3
-  for p in likely truefalse anchored; do
+  for p in likely truefalse three-point; do
     chain --job-name=psw-g$p-$name --output=logs/%x-%j.log --time=03:00:00 "${SLURM[@]}" job_omni.sh \
       --model-id "$model" --prompt-variant $p --stories "$STORIES" --video-dir processed/gesture_versions/speech_text \
       --statement-types clear_true clear_false --resume --output results/gesture/inference/clear_controls_speech_text_$p/${slug}_ratings.jsonl
   done
 }
 asweep() { name=$1; slug=$2; model=$3
-  for p in likely truefalse anchored; do
+  for p in likely truefalse three-point; do
     chain --job-name=psw-a$p-$name --output=logs/%x-%j.log --time=02:00:00 "${SLURM[@]}" job_model.sh "$model" \
       --input-mode pure-video --sequence-index processed/animation_versions/paraphrase/index.jsonl --prompt-variant $p \
       --statements code/task_statements_clear_controls.json --statement-types clear_true clear_false \

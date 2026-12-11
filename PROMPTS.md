@@ -186,7 +186,7 @@ Output only the number.
 | `v2` (default) | To what degree do you infer the following? | 0 = not suggested at all. / 100 = very strongly suggested. |
 | `likely` | How likely is it that the following is true? | 0 = certainly false. / 100 = certainly true. |
 | `truefalse` | Based on the video, is the following statement true or false? | 0 = definitely false. / 100 = definitely true. |
-| `anchored` | To what degree do you infer the following? | 0 = the video shows that it is false. / 50 = the video does not say. / 100 = the video shows that it is true. |
+| `three-point` | To what degree do you infer the following? | 0 = the video shows that it is false. / 50 = the video does not say. / 100 = the video shows that it is true. |
 | `according` | According to the video, is the following true? | 0 = no. / 100 = yes. |
 | `extremes` | Based on the video, is the following statement true or false? | 100 = true. / 0 = false. / Use a number in between only if the video does not make it clear. |
 | `repeat` | Is the following true, according to the video? | 0 = false. / 100 = true. — and instead of "Output only the number.": "First write down what the video says, word for word. Then, on the last line, write only the number." (`--max-new-tokens 512`) |

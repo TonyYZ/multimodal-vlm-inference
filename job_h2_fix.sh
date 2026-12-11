@@ -27,7 +27,7 @@ rate() { set_name=$1; version=$2; shift 2
     --statement-types clear_true clear_false --output "$O/$set_name/${slug}_ratings.jsonl" "$@"
 }
 rate clear_controls_speech_text speech_text
-rate clear_controls_speech_text_anchored speech_text --prompt-variant anchored
+rate clear_controls_speech_text_three-point speech_text --prompt-variant three-point
 rate clear_controls_speech_text_likely speech_text --prompt-variant likely
 rate clear_controls_speech_text_truefalse speech_text --prompt-variant truefalse
 if [ "$which" != fp8 ]; then

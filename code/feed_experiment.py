@@ -320,7 +320,7 @@ RATING_PROMPTS = {
     # Ceiling / floor search on the clear controls (2026-12-08).
     "truefalse": ("Based on the video, is the following statement true or false?",
                   "0 = definitely false.\n100 = definitely true.\n"),
-    "anchored": ("To what degree do you infer the following?",
+    "three-point": ("To what degree do you infer the following?",
                  "0 = the video shows that it is false.\n50 = the video does not say.\n100 = the video shows that it is true.\n"),
     # Second search (2026-12-10): the misses are mostly negated items, read as keyword matches.
     "according": ("According to the video, is the following true?", "0 = no.\n100 = yes.\n"),
